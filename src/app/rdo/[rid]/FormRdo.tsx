@@ -53,8 +53,11 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
   const [pend, setPend] = useState<{ id: string; url: string; video: boolean }[]>([]);
   useEffect(() => {
     let urls: string[] = [];
+    let antes = -1;
     const ler = async () => {
       const l = (await listarFila().catch(() => [])).filter((i) => i.acao.tipo === "rdo" && i.acao.rdo_id === rdo.id);
+      if (antes > l.length) router.refresh(); // terminou de subir: mostra a versão salva
+      antes = l.length;
       urls.forEach((u) => URL.revokeObjectURL(u));
       const novos = l.map((i) => ({ id: i.id, url: URL.createObjectURL(i.blob), video: i.blob.type.startsWith("video/") }));
       urls = novos.map((x) => x.url); setPend(novos);
@@ -62,7 +65,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
     ler();
     window.addEventListener(EVENTO, ler);
     return () => { window.removeEventListener(EVENTO, ler); urls.forEach((u) => URL.revokeObjectURL(u)); };
-  }, [rdo.id]);
+  }, [rdo.id, router]);
 
   async function enviarFotos(lista: FileList | null) {
     if (!lista?.length) return;
@@ -82,13 +85,10 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
     } catch (e) { setOcupado(false); return setMsg("Não consegui guardar o arquivo: " + (e as Error).message); }
     if (arq.current) arq.current.value = "";
     if (gal.current) gal.current.value = "";
-    setMsg("Enviando…");
-    const resta = (await listarFila()).filter((i) => i.acao.tipo === "rdo" && i.acao.rdo_id === rdo.id).length;
-    const depois = resta ? await processarFila(sb).then(async () => (await listarFila()).filter((i) => i.acao.tipo === "rdo" && i.acao.rdo_id === rdo.id).length) : 0;
     setOcupado(false);
     const aviso = grandes.length ? ` Vídeo acima de 50 MB não foi enviado (${grandes.join(", ")}): grave um vídeo mais curto.` : "";
-    setMsg((depois ? `Sem sinal agora: ${depois} arquivo(s) guardado(s) no celular. Sobem sozinhos quando a internet voltar, pode continuar o RDO.` : "Fotos e vídeos salvos.") + aviso);
-    router.refresh();
+    setMsg("Enviando em segundo plano. Pode continuar o relatório; as fotos e vídeos aparecem aqui quando terminarem." + aviso);
+    processarFila(sb).catch(() => {}); // sobe sem travar a tela; sem sinal, fica guardado no celular
   }
   async function salvar(status?: string) {
     setOcupado(true); setMsg("");

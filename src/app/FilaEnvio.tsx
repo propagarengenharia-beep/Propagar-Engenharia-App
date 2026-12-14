@@ -42,8 +42,8 @@ export default function FilaEnvio() {
     <div role="status" style={{ background: online ? "#EBBE12" : "#333", color: online ? "#000" : "#fff", padding: "8px 14px", fontSize: 14, fontWeight: 600, textAlign: "center" }}>
       {!online && !n && "Sem internet. Pode tirar as fotos normalmente: elas ficam guardadas no celular."}
       {n > 0 && (online
-        ? `${enviando ? "Enviando" : "Aguardando envio de"} ${n} foto${n > 1 ? "s" : ""} guardada${n > 1 ? "s" : ""} no celular…`
-        : `Sem internet · ${n} foto${n > 1 ? "s" : ""} guardada${n > 1 ? "s" : ""} no celular. Envia sozinho quando o sinal voltar.`)}
+        ? `${enviando ? "Enviando" : "Aguardando envio de"} ${n} foto${n > 1 ? "s" : ""}/vídeo${n > 1 ? "s" : ""}… pode continuar usando o app.`
+        : `Sem internet · ${n} foto${n > 1 ? "s" : ""}/vídeo${n > 1 ? "s" : ""} guardado${n > 1 ? "s" : ""} no celular. Envia sozinho quando o sinal voltar.`)}
     </div>
   );
 }
