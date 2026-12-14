@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   title: "PROPAGAR APP",
   description: "Gestão de obras da Propagar Engenharia: RDO, solicitações e estoque",
   manifest: "/manifest.webmanifest",
+  icons: { icon: "/icone-192.png", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "PROPAGAR", statusBarStyle: "black-translucent" },
 };
 export const viewport: Viewport = { themeColor: "#333333", width: "device-width", initialScale: 1 };
 

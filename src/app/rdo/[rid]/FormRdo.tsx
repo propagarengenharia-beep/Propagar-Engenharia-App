@@ -1,4 +1,5 @@
 "use client";
+import { avisar } from "@/lib/avisar";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
@@ -64,6 +65,8 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
       if (sel.size) await sb.from("rdo_atividades").insert([...sel].map((a) => ({ rdo_id: rdo.id, atividade_id: a })));
     }
     setOcupado(false);
+    if (status === "enviado") avisar("rdo_enviado", rdo.id);
+    if (status === "aprovado") avisar("rdo_aprovado", rdo.id);
     setMsg(status === "enviado" ? "Enviado para aprovação." : status === "aprovado" ? "RDO aprovado. O avanço da obra foi atualizado." : "Salvo.");
     router.refresh();
   }
@@ -72,6 +75,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
     const r = await sb.from("rdos").update({ status: "aprovado" }).eq("id", rdo.id);
     setOcupado(false);
     if (r.error) return setMsg("Erro: " + r.error.message);
+    avisar("rdo_aprovado", rdo.id);
     setMsg("RDO aprovado. O avanço da obra foi atualizado."); router.refresh();
   }
   const alterna = (id: string) => { const s = new Set(sel); if (s.has(id)) s.delete(id); else s.add(id); setSel(s); };

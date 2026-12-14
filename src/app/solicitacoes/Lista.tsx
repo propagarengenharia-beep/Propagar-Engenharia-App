@@ -1,4 +1,5 @@
 "use client";
+import { avisar } from "@/lib/avisar";
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,6 +51,7 @@ export default function Lista({ lista, perfil, ver, destaque }: { lista: Item[];
     const r = await sb.rpc("avancar_solicitacao", { sid: id, novo: st, foto: foto ?? null, plat: loc?.lat ?? null, plng: loc?.lng ?? null });
     setOcupado(false);
     if (r.error) return setMsg("Erro: " + r.error.message);
+    avisar("solicitacao", id);
     router.push(fim({ status: st }) ? `/solicitacoes?v=feitos&d=${id}` : `/solicitacoes?d=${id}`);
     router.refresh();
   }
@@ -65,7 +67,7 @@ export default function Lista({ lista, perfil, ver, destaque }: { lista: Item[];
   }
   async function urgente(s: Item, v: boolean) {
     const r = await sb.rpc("marcar_urgente", { sid: s.id, urgente: v });
-    if (r.error) setMsg("Erro: " + r.error.message); else router.refresh();
+    if (r.error) setMsg("Erro: " + r.error.message); else { if (v) avisar("urgente", s.id); router.refresh(); }
   }
   const fotoBtn = (s: Item, st: string, rot: string) => (
     <button className="acc" disabled={ocupado} onClick={() => { setAlvo({ id: s.id, st }); arq.current?.click(); }}

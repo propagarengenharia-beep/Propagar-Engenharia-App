@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { TIPO_NOME, hojeBR } from "@/lib/solic";
 import Mic from "./Mic";
+import { avisar } from "@/lib/avisar";
 import { comprimir } from "@/lib/foto";
 
 type Mat = { id: string; nome: string; un: string; saldo: number };
@@ -112,6 +113,7 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
       const it = await sb.from("solicitacao_itens").insert(final.map((l) => ({ solicitacao_id: s.data.id, material_id: l.material_id, qtd: l.qtd })));
       if (it.error) { setOcupado(false); return setErro("Erro nos itens: " + it.error.message); }
     }
+    avisar("solicitacao", s.data.id);
     router.push(`/solicitacoes?d=${s.data.id}`);
     router.refresh();
   }

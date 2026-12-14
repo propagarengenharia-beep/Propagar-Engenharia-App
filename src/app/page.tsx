@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { brl } from "@/lib/tipos";
 import Sair from "./Sair";
+import Notificacoes from "./Notificacoes";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export default async function Inicio() {
         <h2 style={{ flex: 1 }}>Obras em andamento</h2>
         <Sair />
       </div>
+      <Notificacoes />
       {diretor && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
           <Link href="/reuniao" className="card pri" style={{ flex: 1, margin: 0, padding: "10px 12px", textAlign: "center", fontWeight: 700 }}>Reunião</Link>
