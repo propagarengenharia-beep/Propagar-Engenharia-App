@@ -19,6 +19,7 @@ export default async function Inicio() {
     <main className="wrap">
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <h2 style={{ flex: 1 }}>Obras em andamento</h2>
+        {diretor && <Link href="/obras/nova" className="card" style={{ margin: 0, padding: "10px 14px" }}>+ Obra</Link>}
         {diretor && <Link href="/usuarios" className="card" style={{ margin: 0, padding: "10px 14px" }}>Usuários</Link>}
         <Sair />
       </div>
