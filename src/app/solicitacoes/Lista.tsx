@@ -1,6 +1,8 @@
 "use client";
 import { avisar } from "@/lib/avisar";
 import { enfileirar, listarFila, processarFila } from "@/lib/fila";
+import { iniciarRastreio, pararRastreio } from "@/lib/rastreio";
+import MapaEntrega from "./MapaEntrega";
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -53,6 +55,8 @@ export default function Lista({ lista, perfil, ver, destaque, logistica = false 
     setOcupado(false);
     if (r.error) return setMsg("Erro: " + r.error.message);
     avisar("solicitacao", id);
+    if (st === "transito") iniciarRastreio({ sid: id, num: lista.find((x) => x.id === id)?.num ?? "" });
+    if (fim({ status: st })) pararRastreio(id);
     router.push(fim({ status: st }) ? `/solicitacoes?v=feitos&d=${id}` : `/solicitacoes?d=${id}`);
     router.refresh();
   }
@@ -69,6 +73,7 @@ export default function Lista({ lista, perfil, ver, destaque, logistica = false 
     await processarFila(sb);
     const ficou = (await listarFila()).some((i) => i.path === path);
     setOcupado(false);
+    if (fim({ status: alvo.st })) pararRastreio(alvo.id);
     if (ficou) return setMsg("Sem sinal agora: a foto ficou guardada no celular. A etapa é registrada sozinha quando a internet voltar.");
     router.push(fim({ status: alvo.st }) ? `/solicitacoes?v=feitos&d=${alvo.id}` : `/solicitacoes?d=${alvo.id}`);
     router.refresh();
@@ -127,6 +132,7 @@ export default function Lista({ lista, perfil, ver, destaque, logistica = false 
           </div>
         )}
         {acoes(s)}
+        {s.status === "transito" && <MapaEntrega sid={s.id} />}
         {urg && !fim(s) && <button onClick={() => urgente(s, !s.urgente_em)} style={{ marginTop: 8, width: "100%", color: s.urgente_em ? "inherit" : "var(--bad)" }}>{s.urgente_em ? "Tirar urgência" : "Urgente"}</button>}
         <details style={{ marginTop: 8 }} open={destaque === s.id}>
           <summary className="meta" style={{ cursor: "pointer" }}>Linha do tempo</summary>

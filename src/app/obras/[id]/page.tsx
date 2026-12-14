@@ -15,7 +15,8 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
   const { data: { user } } = await sb.auth.getUser();
   const { data: eu } = await sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single();
   const podeMarcar = eu?.perfil === "diretor" || eu?.perfil === "engenheiro";
-  const vePct = veAvanco(eu?.perfil);
+  const assist = o.numero === 0; // obra 00 = Assistência técnica, sem contrato nem %
+  const vePct = veAvanco(eu?.perfil) && !assist;
   const { data: a } = vePct ? await sb.rpc("avanco_obra", { o: id }).single<{ pct: number }>() : { data: null };
 
   let corpo;
@@ -73,10 +74,10 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
         <div style={{ font: "700 36px/1 system-ui" }}>{Number(a?.pct ?? 0).toLocaleString("pt-BR")}%</div>
         <div className="bar" style={{ height: 10 }}><i style={{ width: `${a?.pct ?? 0}%` }} /></div>
       </div>}
-      <nav className="abas">
+      {!assist && <nav className="abas">
         <Link href={`/obras/${id}`} className={aba === "rdo" ? "on" : ""}>Relatórios diários</Link>
         <Link href={`/obras/${id}?aba=itens`} className={aba === "itens" ? "on" : ""}>Itens do contrato</Link>
-      </nav>
+      </nav>}
       {corpo}
     </main>
   );

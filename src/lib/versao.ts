@@ -1,2 +1,2 @@
 // Revisão do app em teste. Aumente a cada publicação.
-export const VERSAO = { rev: 35, data: "14/12/2026", fase: "Versão de teste" };
+export const VERSAO = { rev: 36, data: "14/12/2026", fase: "Versão de teste" };
