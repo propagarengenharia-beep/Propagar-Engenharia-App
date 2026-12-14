@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { TIPO_NOME, stNome } from "@/lib/solic";
 import Interacao from "./Interacao";
+import ApagarPost from "./ApagarPost";
 import Notificacoes from "../Notificacoes";
 import Avatar from "../Avatar";
 import { urlsDeFoto } from "@/lib/avatar";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 type Midia = { tipo: string; url: string };
 type Post = {
   chave: string; autorId: string | null; em: string; obra: string; obraNome: string; autor: string; titulo: string;
-  texto?: string; lista?: string[]; midias: Midia[]; link?: string; selo?: string; compacto?: boolean;
+  texto?: string; lista?: string[]; midias: Midia[]; link?: string; selo?: string; compacto?: boolean; livre?: string;
 };
 
 const POR_PAGINA = 25;
@@ -115,7 +116,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   for (const x of livres ?? []) {
     posts.push({
       chave: "p" + x.id, autorId: x.user_id, em: x.em, obra: x.obra_id ?? "", obraNome: x.obra_id ? nomeObra.get(x.obra_id) ?? x.obra_id : "Propagar (geral)",
-      autor: nomePes.get(x.user_id) ?? "", titulo: "", texto: x.texto || undefined,
+      autor: nomePes.get(x.user_id) ?? "", titulo: "", texto: x.texto || undefined, livre: x.id,
       midias: ((x.midias ?? []) as { path: string; tipo: string }[]).map((m) => ({ tipo: m.tipo, url: url.get(m.path) ?? "" })).filter((m) => m.url),
     });
   }
@@ -171,6 +172,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                     {p.obra ? <Link href={q({ obra: p.obra })} style={{ fontWeight: 700, textDecoration: "none" }}>{p.obraNome}</Link> : <b>{p.obraNome}</b>}
                     <div className="meta">{p.autor} · {quando(p.em)}</div>
                   </div>
+                  {p.livre && (p.autorId === quem?.id || perf.perfil === "diretor") && <ApagarPost id={p.livre} />}
                   {p.selo && <span className="meta" style={{ fontSize: 12, border: "1px solid var(--line)", borderRadius: 999, padding: "2px 8px", color: p.selo === "Aprovado" ? "var(--ok)" : undefined }}>{p.selo}</span>}
                 </div>
                 {p.midias.length > 0 && (
