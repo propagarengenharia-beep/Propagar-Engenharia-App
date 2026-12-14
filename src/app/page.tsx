@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { brl } from "@/lib/tipos";
 import Sair from "./Sair";
@@ -11,6 +12,7 @@ export default async function Inicio() {
     .eq("status", "andamento").order("numero", { ascending: false });
   const { data: eu } = await sb.from("profiles").select("perfil").eq("id", (await sb.auth.getUser()).data.user?.id ?? "").single();
   const diretor = eu?.perfil === "diretor";
+  if (eu?.perfil === "logistica" || eu?.perfil === "motorista") redirect("/solicitacoes");
   const avancos = await Promise.all((obras ?? []).map((o) => sb.rpc("avanco_obra", { o: o.id }).single<{ pct: number; executado: number | null; total: number | null }>()));
 
   return (
@@ -19,6 +21,10 @@ export default async function Inicio() {
         <h2 style={{ flex: 1 }}>Obras em andamento</h2>
         {diretor && <Link href="/usuarios" className="card" style={{ margin: 0, padding: "10px 14px" }}>Usuários</Link>}
         <Sair />
+      </div>
+      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <Link href="/solicitacoes" className="card acc" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700, color: "#000" }}>Solicitações</Link>
+        <Link href="/estoque" className="card" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700 }}>Estoque</Link>
       </div>
       {(obras ?? []).map((o, k) => {
         const a = avancos[k].data;

@@ -1,0 +1,164 @@
+"use client";
+import { useRef, useState, useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { criarClienteNavegador } from "@/lib/supabase/client";
+import { TIPO_NOME, ST_NOME, stNome, fim, cor, dataBR, horaBR, type Sol } from "@/lib/solic";
+
+type Item = Sol & {
+  obra: { nome: string; apto: string; end: string; resp: string; tel: string };
+  itens: { nome: string; un: string; local: string; qtd: number }[];
+  eventos: { id: string; status: string; em: string; por: string; foto: string; mapa: string }[];
+};
+
+const Cam = () => (
+  <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="4" />
+  </svg>
+);
+async function comprimir(f: File): Promise<Blob> {
+  const img = await createImageBitmap(f);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise((ok) => c.toBlob((b) => ok(b!), "image/jpeg", 0.75));
+}
+const gps = () => new Promise<{ lat: number; lng: number } | null>((ok) => {
+  if (!navigator.geolocation) return ok(null);
+  navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok(null), { timeout: 8000 });
+});
+const endCurto = (e: string) => e.replace(/,?\s*CEP\s*[\d-]+/i, "").replace(/,?\s*Brasília\/DF/i, "");
+
+export default function Lista({ lista, perfil, ver, destaque }: { lista: Item[]; perfil: string; ver: "abertos" | "feitos"; destaque: string }) {
+  const sb = criarClienteNavegador();
+  const router = useRouter();
+  const arq = useRef<HTMLInputElement>(null);
+  const [alvo, setAlvo] = useState<{ id: string; st: string } | null>(null);
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const logis = ["diretor", "logistica"].includes(perfil);
+  const rua = ["diretor", "logistica", "motorista"].includes(perfil);
+  const urg = ["diretor", "engenheiro"].includes(perfil);
+  const obraP = ["diretor", "engenheiro", "encarregado"].includes(perfil);
+
+  useEffect(() => { if (destaque) { const el = document.getElementById("sol-" + destaque); el?.scrollIntoView(); window.scrollBy(0, -80); } }, [destaque]);
+
+  async function mudar(id: string, st: string, foto?: string, loc?: { lat: number; lng: number } | null) {
+    setOcupado(true); setMsg("");
+    const r = await sb.rpc("avancar_solicitacao", { sid: id, novo: st, foto: foto ?? null, plat: loc?.lat ?? null, plng: loc?.lng ?? null });
+    setOcupado(false);
+    if (r.error) return setMsg("Erro: " + r.error.message);
+    router.push(fim({ status: st }) ? `/solicitacoes?v=feitos&d=${id}` : `/solicitacoes?d=${id}`);
+    router.refresh();
+  }
+  async function comFoto(files: FileList | null) {
+    if (!files?.length || !alvo) return;
+    setOcupado(true); setMsg("Enviando foto…");
+    const loc = await gps();
+    const path = `solicitacoes/${alvo.id}/${crypto.randomUUID()}.jpg`;
+    const up = await sb.storage.from("fotos").upload(path, await comprimir(files[0]), { contentType: "image/jpeg" });
+    if (up.error) { setOcupado(false); return setMsg("Erro ao enviar foto: " + up.error.message); }
+    await mudar(alvo.id, alvo.st, path, loc);
+    if (arq.current) arq.current.value = "";
+  }
+  async function urgente(s: Item, v: boolean) {
+    const r = await sb.rpc("marcar_urgente", { sid: s.id, urgente: v });
+    if (r.error) setMsg("Erro: " + r.error.message); else router.refresh();
+  }
+  const fotoBtn = (s: Item, st: string, rot: string) => (
+    <button className="acc" disabled={ocupado} onClick={() => { setAlvo({ id: s.id, st }); arq.current?.click(); }}
+      style={{ width: "100%", minHeight: 64, fontSize: 17, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 8 }}>
+      <Cam />{rot}
+    </button>
+  );
+  const btn = (s: Item, st: string, rot: string) => <button disabled={ocupado} onClick={async () => mudar(s.id, st, undefined, st === "transito" ? await gps() : null)} style={{ flex: 1 }}>{rot}</button>;
+
+  function acoes(s: Item) {
+    const a: React.ReactNode[] = [];
+    if (s.tipo === "material") {
+      if (s.status === "solicitado" && rua) a.push(<div key="a" style={{ display: "flex", gap: 8, marginTop: 8 }}>{btn(s, "separacao", "Separado no galpão")}{btn(s, "compra", "Retirando na loja")}</div>);
+      if ((s.status === "separacao" || s.status === "compra") && rua) a.push(<div key="b" style={{ display: "flex", gap: 8, marginTop: 8 }}>{btn(s, "transito", "Saí para entrega")}</div>);
+      if (s.status === "transito" && rua) a.push(<div key="c">{fotoBtn(s, "entregue", "Entreguei: tirar foto")}</div>);
+      if (s.status === "transito" && !rua && obraP) a.push(<div key="d" style={{ display: "flex", marginTop: 8 }}>{btn(s, "entregue", "Confirmar recebimento")}</div>);
+    } else if (s.tipo === "retirada") {
+      if (s.status === "solicitado" && logis) a.push(<div key="a" style={{ display: "flex", marginTop: 8 }}>{btn(s, "agendado", "Agendar retirada")}</div>);
+      if (s.status === "agendado" && rua) a.push(<div key="b">{fotoBtn(s, "coletado", "Retirei: tirar foto")}</div>);
+      if (s.status === "coletado" && logis) a.push(<div key="c" style={{ display: "flex", marginTop: 8 }}>{btn(s, "concluido", "Guardado no galpão")}</div>);
+    } else {
+      if (s.status === "solicitado" && logis) a.push(<div key="a" style={{ display: "flex", marginTop: 8 }}>{btn(s, "agendado", "Agendar")}</div>);
+      if ((s.status === "solicitado" || s.status === "agendado") && perfil !== "cliente" && perfil !== "arquiteta") a.push(<div key="b">{fotoBtn(s, "concluido", "Organizado: tirar foto")}</div>);
+    }
+    return a;
+  }
+
+  function card(s: Item) {
+    const wa = s.eventos.some((e) => e.status === "entregue" || e.status === "coletado") && s.obra.tel;
+    const txt = `PROPAGAR APP: ${TIPO_NOME[s.tipo]} nº ${s.num} da ${s.obra.nome} foi ${s.status === "entregue" ? "entregue" : "atualizado"} (${stNome(s)}).`;
+    return (
+      <div key={s.id} id={"sol-" + s.id} className="card" style={destaque === s.id ? { outline: "3px solid var(--acc)" } : undefined}>
+        <div style={{ display: "flex", gap: 10, alignItems: "start" }}>
+          <span title={fim(s) ? "Concluído" : "Prazo"} style={{ width: 16, height: 16, borderRadius: "50%", background: cor(s), flex: "none", marginTop: 4 }} />
+          <div style={{ flex: 1 }}>
+            <b>{TIPO_NOME[s.tipo]} nº {s.num}</b>{s.urgente_em && !fim(s) && <b className="ruim"> · URGENTE</b>}
+            <div className="meta">{s.obra.nome}{s.obra.apto ? ` · ${s.obra.apto}` : ""}</div>
+            {s.obra.end && <a className="meta" href={`https://maps.google.com/?q=${encodeURIComponent(s.obra.end)}`} target="_blank" rel="noopener">{endCurto(s.obra.end)} (mapa)</a>}
+            <div className="meta">Precisa até {dataBR(s.precisa_ate)} · <b>{stNome(s)}</b></div>
+          </div>
+        </div>
+        {s.itens.length > 0 && <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>{s.itens.map((i, k) => <li key={k}>{i.qtd} {i.un} · {i.nome}{logis || rua ? <span className="meta"> ({i.local})</span> : null}</li>)}</ul>}
+        {s.obs && <p style={{ margin: "8px 0 0" }}>{s.obs}</p>}
+        {acoes(s)}
+        {urg && !fim(s) && <button onClick={() => urgente(s, !s.urgente_em)} style={{ marginTop: 8, width: "100%", color: s.urgente_em ? "inherit" : "var(--bad)" }}>{s.urgente_em ? "Tirar urgência" : "Urgente"}</button>}
+        <details style={{ marginTop: 8 }} open={destaque === s.id}>
+          <summary className="meta" style={{ cursor: "pointer" }}>Linha do tempo</summary>
+          <ol style={{ listStyle: "none", padding: 0, margin: "8px 0 0" }}>
+            {s.eventos.map((e) => (
+              <li key={e.id} style={{ borderLeft: "2px solid var(--line)", paddingLeft: 10, marginBottom: 8 }}>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>{s.tipo === "organizacao" && e.status === "concluido" ? "Organizado" : ST_NOME[e.status] ?? e.status}</div>
+                <div className="meta" style={{ fontSize: 13 }}>{horaBR(e.em)}{e.por ? ` · ${e.por}` : ""}{e.mapa && <> · <a href={e.mapa} target="_blank" rel="noopener">local</a></>}</div>
+                {e.foto && <a href={e.foto} target="_blank" rel="noopener"><img src={e.foto} alt="Foto" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, marginTop: 4 }} /></a>}
+              </li>
+            ))}
+          </ol>
+          {wa && <a href={`https://wa.me/55${s.obra.tel.replace(/\D/g, "").replace(/^55/, "")}?text=${encodeURIComponent(txt)}`} target="_blank" rel="noopener">Avisar {s.obra.resp} no WhatsApp</a>}
+        </details>
+      </div>
+    );
+  }
+
+  const abertos = lista.filter((s) => !fim(s));
+  const prio = abertos.filter((s) => s.urgente_em).sort((a, b) => (a.urgente_em! < b.urgente_em! ? -1 : 1));
+  const fila = abertos.filter((s) => !s.urgente_em);
+  const feitos = lista.filter(fim).reverse();
+
+  return (
+    <>
+      <input ref={arq} type="file" accept="image/*" capture="environment" hidden onChange={(e) => comFoto(e.target.files)} />
+      <div className="abas">
+        <Link href="/solicitacoes" className={ver === "abertos" ? "on" : ""}>Em aberto ({abertos.length})</Link>
+        <Link href="/solicitacoes?v=feitos" className={ver === "feitos" ? "on" : ""}>Concluídas ({feitos.length})</Link>
+      </div>
+      {perfil !== "motorista" && (
+        <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
+          {(["material", "retirada", "organizacao"] as const).map((t) => (
+            <Link key={t} href={`/solicitacoes/nova?tipo=${t}`} className="card acc" style={{ flex: 1, margin: 0, padding: 10, textAlign: "center", fontWeight: 700, color: "#000" }}>
+              + {t === "material" ? "Pedir material" : t === "retirada" ? "Retirar material" : "Organizar obra"}
+            </Link>
+          ))}
+        </div>
+      )}
+      <p className="meta" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <span>🟡 no prazo</span><span>🔴 fora do prazo</span><span>🟢 entregue / concluído</span>
+      </p>
+      {msg && <p className="aviso" role="alert">{msg}</p>}
+      {ver === "abertos" ? (
+        <>
+          {prio.length > 0 && <><h3 className="ruim">Prioridade</h3>{prio.map(card)}</>}
+          <h3>Fila (por ordem de pedido)</h3>
+          {fila.length ? fila.map(card) : <p className="meta">Nada na fila.</p>}
+        </>
+      ) : feitos.length ? feitos.map(card) : <p className="meta">Nada concluído ainda.</p>}
+    </>
+  );
+}
