@@ -53,22 +53,15 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   let qs = sb.from("solicitacao_eventos").select("id,solicitacao_id,status,em,por,foto_path,lat,lng, solicitacoes!inner(num,tipo,obra_id,obs,anexos)")
     .lt("em", antes).order("em", { ascending: false }).limit(POR_PAGINA * 2);
   if (obra) qs = qs.eq("solicitacoes.obra_id", obra);
-  // Atividades marcadas como concluídas no app (sem as que vieram da planilha)
-  const diaAntes = diaKey(antes);
-  let qc = sb.from("conclusoes").select("atividade_id,obra_id,em,por,por_nome, atividades(descricao)").not("por", "is", null).lte("em", diaAntes).order("em", { ascending: false }).limit(200);
-  if (obra) qc = qc.eq("obra_id", obra);
   // Posts livres (botão +)
   let qp = sb.from("feed_posts").select("id,obra_id,texto,midias,user_id,em").lt("em", antes).order("em", { ascending: false }).limit(POR_PAGINA);
   if (obra) qp = qp.eq("obra_id", obra);
-  const [{ data: rdos }, { data: evs }, { data: concl }, { data: livres }] = await Promise.all([qr, qs, qc, qp]);
+  const [{ data: rdos }, { data: evs }, { data: livres }] = await Promise.all([qr, qs, qp]);
 
   const rids = (rdos ?? []).map((r) => r.id);
-  const [{ data: fotos }, { data: rat }] = rids.length
-    ? await Promise.all([
-        sb.from("rdo_fotos").select("rdo_id,path,legenda,tirada_em").in("rdo_id", rids).order("tirada_em"),
-        sb.from("rdo_atividades").select("rdo_id, atividades(descricao)").in("rdo_id", rids),
-      ])
-    : [{ data: [] }, { data: [] }];
+  const { data: fotos } = rids.length
+    ? await sb.from("rdo_fotos").select("rdo_id,path,legenda,tirada_em").in("rdo_id", rids).order("tirada_em")
+    : { data: [] as { rdo_id: string; path: string; legenda: string | null; tirada_em: string }[] };
 
   type SolJoin = { num: number; tipo: keyof typeof TIPO_NOME; obra_id: string; obs: string; anexos: { path: string; tipo: string }[] | null };
   const solDe = (e: { solicitacoes: unknown }) => (Array.isArray(e.solicitacoes) ? e.solicitacoes[0] : e.solicitacoes) as SolJoin;
@@ -84,21 +77,14 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   const url = new Map(paths.map((p, k) => [p, assinadas[k]?.signedUrl ?? ""]));
 
   const posts: Post[] = [];
+  // Relatório no feed: só fotos e vídeos (pedido da diretoria). Sem mídia, não aparece.
   for (const r of rdos ?? []) {
-    const eq = (r.mao_de_obra as { funcao: string; qtd: number }[] | null) ?? [];
-    const at = (rat ?? []).filter((x) => x.rdo_id === r.id).map((x) => (Array.isArray(x.atividades) ? x.atividades[0] : x.atividades) as { descricao: string } | null).filter(Boolean).map((a) => a!.descricao);
-    const cl = r.clima as { manha?: string; tarde?: string } | null;
+    const midias = (fotos ?? []).filter((f) => f.rdo_id === r.id).map((f) => ({ tipo: eVideo(f.path) ? "video" : "foto", url: url.get(f.path) ?? "" })).filter((m) => m.url);
+    if (!midias.length) continue;
     posts.push({
       chave: "r" + r.id, autorId: r.enviado_por ?? r.criado_por, em: r.enviado_em!, obra: r.obra_id, obraNome: nomeObra.get(r.obra_id) ?? r.obra_id,
       autor: nomePes.get(r.enviado_por ?? r.criado_por) ?? "", titulo: `Relatório do dia ${new Date(r.data + "T12:00:00").toLocaleDateString("pt-BR")}`,
-      texto: r.ocorrencias || undefined,
-      lista: [
-        ...(at.length ? [`Concluído: ${at.join("; ")}`] : []),
-        ...(eq.length ? [`Equipe: ${eq.map((e) => `${e.qtd} ${e.funcao}`).join(", ")}`] : []),
-        ...(cl?.manha ? [`Clima: ${cl.manha}${cl.tarde && cl.tarde !== cl.manha ? " / " + cl.tarde : ""}`] : []),
-      ],
-      midias: (fotos ?? []).filter((f) => f.rdo_id === r.id).map((f) => ({ tipo: eVideo(f.path) ? "video" : "foto", url: url.get(f.path) ?? "" })).filter((m) => m.url),
-      link: diretoria ? `/rdo/${r.id}` : undefined, selo: r.status === "aprovado" ? "Aprovado" : "Aguardando aprovação",
+      midias, link: diretoria ? `/rdo/${r.id}` : undefined, selo: r.status === "aprovado" ? "Aprovado" : "Aguardando aprovação",
     });
   }
   for (const e of evs ?? []) {
@@ -122,20 +108,6 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
       midias: ((x.midias ?? []) as { path: string; tipo: string }[]).map((m) => ({ tipo: m.tipo, url: url.get(m.path) ?? "" })).filter((m) => m.url),
     });
   }
-  // Conclusões agrupadas por obra, dia e pessoa
-  const grupos = new Map<string, { obra: string; em: string; por: string; porId: string; lista: string[] }>();
-  for (const c of concl ?? []) {
-    const k = `${c.obra_id}|${c.em}|${c.por}`;
-    const a = (Array.isArray(c.atividades) ? c.atividades[0] : c.atividades) as { descricao: string } | null;
-    if (!grupos.has(k)) grupos.set(k, { obra: c.obra_id, em: c.em, por: c.por_nome || nomePes.get(c.por) || "", porId: c.por, lista: [] });
-    if (a) grupos.get(k)!.lista.push(a.descricao);
-  }
-  for (const [k, g] of grupos) {
-    const em = new Date(g.em + "T20:00:00-03:00").toISOString(); // sem hora exata: fim do dia
-    if (em >= antes) continue;
-    posts.push({ chave: "c" + k, autorId: g.porId, em, obra: g.obra, obraNome: nomeObra.get(g.obra) ?? g.obra, autor: g.por, titulo: `Deu ok em ${g.lista.length} atividade${g.lista.length > 1 ? "s" : ""}`, lista: g.lista, midias: [], link: diretoria ? `/obras/${g.obra}?aba=itens` : undefined });
-  }
-
   posts.sort((a, b) => (a.em < b.em ? 1 : -1));
   const pagina = posts.slice(0, POR_PAGINA);
   const proximo = posts.length > POR_PAGINA || (livres ?? []).length === POR_PAGINA || (rdos ?? []).length === POR_PAGINA || (evs ?? []).length === POR_PAGINA * 2 ? pagina[pagina.length - 1]?.em : undefined;
