@@ -34,6 +34,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   const { data: { user: quem } } = await sb.auth.getUser();
   const { data: perf } = await sb.from("profiles").select("perfil").eq("id", quem?.id ?? "").single();
   if (!perf || perf.perfil === "cliente" || perf.perfil === "arquiteta") redirect("/");
+  const diretoria = perf.perfil === "diretor"; // só a diretoria abre o relatório pelo feed
   // "dia" pula direto para aquele dia (fim do dia em Brasília)
   const antes = dia ? new Date(new Date(dia + "T00:00:00-03:00").getTime() + 86400e3).toISOString() : antesQ || new Date(Date.now() + 60e3).toISOString();
 
@@ -96,7 +97,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
         ...(cl?.manha ? [`Clima: ${cl.manha}${cl.tarde && cl.tarde !== cl.manha ? " / " + cl.tarde : ""}`] : []),
       ],
       midias: (fotos ?? []).filter((f) => f.rdo_id === r.id).map((f) => ({ tipo: "foto", url: url.get(f.path) ?? "" })).filter((m) => m.url),
-      link: `/rdo/${r.id}`, selo: r.status === "aprovado" ? "Aprovado" : "Aguardando aprovação",
+      link: diretoria ? `/rdo/${r.id}` : undefined, selo: r.status === "aprovado" ? "Aprovado" : "Aguardando aprovação",
     });
   }
   for (const e of evs ?? []) {
@@ -131,7 +132,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   for (const [k, g] of grupos) {
     const em = new Date(g.em + "T20:00:00-03:00").toISOString(); // sem hora exata: fim do dia
     if (em >= antes) continue;
-    posts.push({ chave: "c" + k, autorId: g.porId, em, obra: g.obra, obraNome: nomeObra.get(g.obra) ?? g.obra, autor: g.por, titulo: `Deu ok em ${g.lista.length} atividade${g.lista.length > 1 ? "s" : ""}`, lista: g.lista, midias: [], link: `/obras/${g.obra}?aba=itens` });
+    posts.push({ chave: "c" + k, autorId: g.porId, em, obra: g.obra, obraNome: nomeObra.get(g.obra) ?? g.obra, autor: g.por, titulo: `Deu ok em ${g.lista.length} atividade${g.lista.length > 1 ? "s" : ""}`, lista: g.lista, midias: [], link: diretoria ? `/obras/${g.obra}?aba=itens` : undefined });
   }
 
   posts.sort((a, b) => (a.em < b.em ? 1 : -1));
