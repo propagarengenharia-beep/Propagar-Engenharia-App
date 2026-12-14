@@ -58,7 +58,7 @@ export default async function Inicio() {
           </>}
         </div>
       )}
-      <h2>Obras em andamento</h2>
+      <h2>Obras em andamento <span style={{ background: "#EBBE12", color: "#000", borderRadius: 999, padding: "1px 10px", fontSize: 16, verticalAlign: "middle" }}>{(obras ?? []).length}</span></h2>
       {(obras ?? []).map((o, k) => {
         const a = avancos[k].data;
         const pct = Number(a?.pct ?? 0);

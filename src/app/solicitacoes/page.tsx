@@ -9,7 +9,7 @@ export default async function Solicitacoes({ searchParams }: { searchParams: Pro
   const { v, d } = await searchParams;
   const sb = await criarClienteServidor();
   const { data: { user } } = await sb.auth.getUser();
-  const { data: eu } = await sb.from("profiles").select("perfil,nome").eq("id", user?.id ?? "").single();
+  const { data: eu } = await sb.from("profiles").select("perfil,nome,logistica").eq("id", user?.id ?? "").single();
   const [{ data: sols }, { data: obras }, { data: itens }, { data: mats }, { data: evs }, { data: pessoas }] = await Promise.all([
     sb.from("solicitacoes").select("id,num,tipo,obra_id,status,precisa_ate,obs,criado_em,urgente_em,anexos").order("criado_em"),
     sb.from("obras").select("id,nome,apto,endereco,responsavel_nome"),
@@ -47,7 +47,7 @@ export default async function Solicitacoes({ searchParams }: { searchParams: Pro
         <h2 style={{ flex: 1 }}>Pedidos e materiais</h2>
         <Link href="/estoque" className="card" style={{ margin: 0, padding: "8px 14px", fontWeight: 700 }}>Estoque</Link>
       </div>
-      <Lista lista={lista} perfil={eu?.perfil ?? ""} ver={v === "feitos" ? "feitos" : "abertos"} destaque={d ?? ""} />
+      <Lista lista={lista} perfil={eu?.perfil ?? ""} logistica={!!eu?.logistica} ver={v === "feitos" ? "feitos" : "abertos"} destaque={d ?? ""} />
     </main>
   );
 }

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
-export type Eu = { id: string; nome: string; perfil: string; foto: string | null; url?: string };
+export type Eu = { id: string; nome: string; perfil: string; foto: string | null; logistica?: boolean; url?: string };
 
 // Pessoa logada (para o menu e o botão +). Atualiza ao entrar/sair.
 export function useEu() {
@@ -12,7 +12,7 @@ export function useEu() {
     async function carregar() {
       const { data: { user } } = await sb.auth.getUser();
       if (!user) return setEu(null);
-      const { data } = await sb.from("profiles").select("id,nome,perfil,foto").eq("id", user.id).single();
+      const { data } = await sb.from("profiles").select("id,nome,perfil,foto,logistica").eq("id", user.id).single();
       if (!data) return setEu(null);
       const url = data.foto ? (await sb.storage.from("fotos").createSignedUrl(data.foto, 3600)).data?.signedUrl : undefined;
       setEu({ ...data, url });

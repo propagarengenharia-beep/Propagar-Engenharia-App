@@ -33,15 +33,15 @@ const gps = () => new Promise<{ lat: number; lng: number } | null>((ok) => {
 });
 const endCurto = (e: string) => e.replace(/,?\s*CEP\s*[\d-]+/i, "").replace(/,?\s*Brasília\/DF/i, "");
 
-export default function Lista({ lista, perfil, ver, destaque }: { lista: Item[]; perfil: string; ver: "abertos" | "feitos"; destaque: string }) {
+export default function Lista({ lista, perfil, ver, destaque, logistica = false }: { lista: Item[]; perfil: string; ver: "abertos" | "feitos"; destaque: string; logistica?: boolean }) {
   const sb = criarClienteNavegador();
   const router = useRouter();
   const arq = useRef<HTMLInputElement>(null);
   const [alvo, setAlvo] = useState<{ id: string; st: string } | null>(null);
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const logis = ["diretor", "logistica"].includes(perfil);
-  const rua = ["diretor", "logistica", "motorista"].includes(perfil);
+  const logis = ["diretor", "logistica"].includes(perfil) || logistica;
+  const rua = ["diretor", "logistica", "motorista"].includes(perfil) || logistica;
   const urg = ["diretor", "engenheiro"].includes(perfil);
   const obraP = ["diretor", "engenheiro", "encarregado"].includes(perfil);
 

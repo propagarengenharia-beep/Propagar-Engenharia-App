@@ -10,6 +10,9 @@ export const PERFIL_NOME: Record<Perfil, string> = {
   cliente: "Cliente",
 };
 
+// Faz a logística: perfil Logística ou alguém (ex.: engenheiro) com "também logística" ligado
+export const fazLogistica = (p?: { perfil?: string | null; logistica?: boolean | null } | null) => !!p && (p.perfil === "logistica" || !!p.logistica);
+
 // Quem vê a porcentagem de avanço das obras (logística, motorista, arquiteta e cliente não veem)
 export const veAvanco = (p?: string | null) => p === "diretor" || p === "engenheiro" || p === "encarregado";
 
