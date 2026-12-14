@@ -6,15 +6,23 @@ import { PERFIL_NOME, type Perfil, emailParaLogin } from "@/lib/tipos";
 
 type U = { id: string; nome: string; email: string; perfil: Perfil; todas_obras: boolean; ativo: boolean; cargo: string | null; logistica: boolean };
 const PERFIS = Object.keys(PERFIL_NOME) as Perfil[];
-// "Financeiro" = mesmo acesso da diretoria, só muda o nome que aparece
-type Escolha = Perfil | "financeiro";
+// Perfis "de cargo": usam o acesso de um perfil existente e só mudam o nome que aparece.
+// Financeiro = acesso da diretoria. Eletricista = acesso de mestre/encarregado (faz RDO e pede material, sem valores).
+const ESPECIAIS = {
+  financeiro: { base: "diretor" as Perfil, cargo: "Financeiro", rotulo: "Financeiro (vê tudo, igual à diretoria)", todas: true },
+  eletricista: { base: "encarregado" as Perfil, cargo: "Eletricista", rotulo: "Eletricista (RDO e pedidos, sem valores)", todas: true },
+};
+type Especial = keyof typeof ESPECIAIS;
+type Escolha = Perfil | Especial;
 const OPCOES = (
   <>
     {PERFIS.map((p) => <option key={p} value={p}>{PERFIL_NOME[p]}</option>)}
-    <option value="financeiro">Financeiro (vê tudo, igual à diretoria)</option>
+    {(Object.keys(ESPECIAIS) as Especial[]).map((k) => <option key={k} value={k}>{ESPECIAIS[k].rotulo}</option>)}
   </>
 );
-const escolhaDe = (u: U): Escolha => (u.perfil === "diretor" && u.cargo === "Financeiro" ? "financeiro" : u.perfil);
+const especial = (e: Escolha) => (e in ESPECIAIS ? ESPECIAIS[e as Especial] : null);
+const escolhaDe = (u: U): Escolha => (Object.keys(ESPECIAIS) as Especial[]).find((k) => ESPECIAIS[k].base === u.perfil && ESPECIAIS[k].cargo === u.cargo) ?? u.perfil;
+const cargosEspeciais = Object.values(ESPECIAIS).map((x) => x.cargo);
 
 export default function Usuarios({ lista }: { lista: U[] }) {
   const sb = criarClienteNavegador();
@@ -27,10 +35,10 @@ export default function Usuarios({ lista }: { lista: U[] }) {
   async function criar(e: React.FormEvent) {
     e.preventDefault();
     setErro(""); setMsg("");
-    const fin = f.perfil === "financeiro";
-    const r = await sb.rpc("criar_usuario", { login: f.login, senha: f.senha, nome: f.nome, perfil: fin ? "diretor" : f.perfil, todas_obras: fin || f.todas, tel: f.tel });
+    const esp = especial(f.perfil);
+    const r = await sb.rpc("criar_usuario", { login: f.login, senha: f.senha, nome: f.nome, perfil: esp ? esp.base : f.perfil, todas_obras: (esp?.todas ?? false) || f.todas, tel: f.tel });
     if (r.error) return setErro(r.error.message);
-    if (fin) await sb.rpc("definir_cargo", { usuario: r.data, cargo: "Financeiro" });
+    if (esp) await sb.rpc("definir_cargo", { usuario: r.data, cargo: esp.cargo });
     setMsg(`${f.nome} cadastrado. Login: ${f.login.trim().toLowerCase()}`);
     setF({ ...f, nome: "", login: "", senha: "", tel: "" });
     router.refresh();
@@ -42,11 +50,11 @@ export default function Usuarios({ lista }: { lista: U[] }) {
   }
   async function mudarPerfil(u: U, e: Escolha) {
     setErro("");
-    const fin = e === "financeiro";
-    const r = await sb.rpc("atualizar_usuario", { usuario: u.id, perfil: fin ? "diretor" : e, todas_obras: fin || u.todas_obras, ativo: u.ativo });
+    const esp = especial(e);
+    const r = await sb.rpc("atualizar_usuario", { usuario: u.id, perfil: esp ? esp.base : e, todas_obras: (esp?.todas ?? false) || u.todas_obras, ativo: u.ativo });
     if (r.error) return setErro(r.error.message);
-    if (fin) await sb.rpc("definir_cargo", { usuario: u.id, cargo: "Financeiro" });
-    else if (u.cargo === "Financeiro") await sb.rpc("definir_cargo", { usuario: u.id, cargo: "" });
+    if (esp) await sb.rpc("definir_cargo", { usuario: u.id, cargo: esp.cargo });
+    else if (cargosEspeciais.includes(u.cargo ?? "")) await sb.rpc("definir_cargo", { usuario: u.id, cargo: "" });
     router.refresh();
   }
   async function cargo(u: U, c: string) {
