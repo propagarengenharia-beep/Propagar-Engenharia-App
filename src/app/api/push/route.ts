@@ -6,7 +6,7 @@ import { VAPID_PUBLICA } from "@/lib/avisar";
 // Manda as notificações de um acontecimento. Quem recebe é decidido no banco (função push_alvos).
 export async function POST(req: NextRequest) {
   const privada = process.env.VAPID_PRIVATE_KEY;
-  if (!privada) return NextResponse.json({ enviadas: 0, motivo: "sem_chave" });
+  if (!privada || !VAPID_PUBLICA) return NextResponse.json({ enviadas: 0, motivo: "sem_chave" });
   const sb = await criarClienteServidor();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return NextResponse.json({ erro: "login" }, { status: 401 });

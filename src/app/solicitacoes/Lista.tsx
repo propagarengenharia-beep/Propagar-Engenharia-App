@@ -70,8 +70,8 @@ export default function Lista({ lista, perfil, ver, destaque }: { lista: Item[];
     if (r.error) setMsg("Erro: " + r.error.message); else { if (v) avisar("urgente", s.id); router.refresh(); }
   }
   const fotoBtn = (s: Item, st: string, rot: string) => (
-    <button className="acc" disabled={ocupado} onClick={() => { setAlvo({ id: s.id, st }); arq.current?.click(); }}
-      style={{ width: "100%", minHeight: 64, fontSize: 17, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 8 }}>
+    <button disabled={ocupado} onClick={() => { setAlvo({ id: s.id, st }); arq.current?.click(); }}
+      style={{ width: "100%", minHeight: 64, fontSize: 17, fontWeight: 700, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 8, background: "#2e9e5b", borderColor: "#2e9e5b", color: "#000" }}>
       <Cam />{rot}
     </button>
   );

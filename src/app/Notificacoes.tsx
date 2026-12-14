@@ -15,6 +15,7 @@ export default function Notificacoes() {
   useEffect(() => {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const instalado = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+    if (!VAPID_PUBLICA) { setEstado("sem_suporte"); return; }
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
       setEstado(ios && !instalado ? "ios_instalar" : "sem_suporte"); return;
     }

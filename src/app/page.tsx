@@ -28,6 +28,7 @@ export default async function Inicio() {
           <Link href="/reuniao" className="card pri" style={{ flex: 1, margin: 0, padding: "10px 12px", textAlign: "center", fontWeight: 700 }}>Reunião</Link>
           <Link href="/obras/nova" className="card" style={{ flex: 1, margin: 0, padding: "10px 12px", textAlign: "center", fontWeight: 700 }}>+ Nova obra</Link>
           <Link href="/usuarios" className="card" style={{ flex: 1, margin: 0, padding: "10px 12px", textAlign: "center", fontWeight: 700 }}>Usuários</Link>
+          <Link href="/config" className="card" aria-label="Configurações" style={{ margin: 0, padding: "10px 12px", textAlign: "center", fontWeight: 700 }}>⚙</Link>
         </div>
       )}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
