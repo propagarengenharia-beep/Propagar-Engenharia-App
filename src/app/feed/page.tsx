@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { eVideo } from "@/lib/foto";
 import { redirect } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { TIPO_NOME, stNome } from "@/lib/solic";
@@ -96,7 +97,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
         ...(eq.length ? [`Equipe: ${eq.map((e) => `${e.qtd} ${e.funcao}`).join(", ")}`] : []),
         ...(cl?.manha ? [`Clima: ${cl.manha}${cl.tarde && cl.tarde !== cl.manha ? " / " + cl.tarde : ""}`] : []),
       ],
-      midias: (fotos ?? []).filter((f) => f.rdo_id === r.id).map((f) => ({ tipo: "foto", url: url.get(f.path) ?? "" })).filter((m) => m.url),
+      midias: (fotos ?? []).filter((f) => f.rdo_id === r.id).map((f) => ({ tipo: eVideo(f.path) ? "video" : "foto", url: url.get(f.path) ?? "" })).filter((m) => m.url),
       link: diretoria ? `/rdo/${r.id}` : undefined, selo: r.status === "aprovado" ? "Aprovado" : "Aguardando aprovação",
     });
   }

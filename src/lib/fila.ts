@@ -60,7 +60,7 @@ export async function processarFila(sb: SupabaseClient): Promise<number> {
     for (const it of await listarFila()) {
       if (!navigator.onLine) break;
       try {
-        const up = await sb.storage.from("fotos").upload(it.path, it.blob, { contentType: "image/jpeg" });
+        const up = await sb.storage.from("fotos").upload(it.path, it.blob, { contentType: it.blob.type || "image/jpeg" });
         if (up.error && !/exist|duplicate/i.test(up.error.message)) throw new Error(up.error.message);
         if (it.acao.tipo === "rdo") {
           const r = await sb.from("rdo_fotos").insert({ rdo_id: it.acao.rdo_id, path: it.path });

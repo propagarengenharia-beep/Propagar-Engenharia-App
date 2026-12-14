@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { eVideo } from "@/lib/foto";
 import { notFound } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import FormRdo from "./FormRdo";
@@ -42,7 +43,7 @@ export default async function Rdo({ params }: { params: Promise<{ rid: string }>
       </p>
       <FormRdo
         rdo={{ id: r.id, obra_id: r.obra_id, status: r.status, clima: r.clima ?? {}, mao: r.mao_de_obra ?? [], ocorrencias: r.ocorrencias ?? "" }}
-        fotos={(fotos ?? []).map((f, k) => ({ id: f.id, url: urls[k]?.signedUrl ?? "", legenda: f.legenda ?? "" }))}
+        fotos={(fotos ?? []).map((f, k) => ({ id: f.id, url: urls[k]?.signedUrl ?? "", legenda: f.legenda ?? "", video: eVideo(f.path) }))}
         grupos={grupos}
         marcadas={[...minhas]}
         podeEditar={podeEditar}
