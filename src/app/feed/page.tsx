@@ -151,14 +151,11 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
         <Link href={"/feed/novo" + (obra ? "?obra=" + obra : "")} className="card acc" style={{ margin: 0, padding: "8px 14px", fontWeight: 700, color: "#000" }}>+ Postar</Link>
       </div>
       <Notificacoes />
-      <form action="/feed" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-        <select name="obra" defaultValue={obra ?? ""} aria-label="Filtrar por obra" style={{ flex: 2 }}>
-          <option value="">Todas as obras</option>
-          {(obras ?? []).map((o) => <option key={o.id} value={o.id}>{o.nome}{o.status !== "andamento" ? " (concluída)" : ""}</option>)}
-        </select>
-        <input type="date" name="dia" defaultValue={dia ?? ""} aria-label="Ir para o dia" style={{ flex: 1 }} />
-        <button className="pri">Ver</button>
-      </form>
+      {(obra || dia) && (
+        <p className="meta" style={{ margin: "0 0 10px" }}>
+          Mostrando {obra ? <b>{nomeObra.get(obra) ?? obra}</b> : "todas as obras"}{dia ? ` até ${dia.split("-").reverse().join("/")}` : ""} · <Link href="/feed">ver tudo</Link>
+        </p>
+      )}
       {!pagina.length && <p className="meta">Nada registrado {dia || antesQ ? "até esse dia" : "ainda"}. Os RDOs enviados, entregas e pedidos aparecem aqui.</p>}
       {pagina.map((p) => {
         const d = diaKey(p.em);
