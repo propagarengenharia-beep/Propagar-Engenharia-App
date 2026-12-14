@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import FormRdo from "./FormRdo";
+
+export const dynamic = "force-dynamic";
+
+export default async function Rdo({ params }: { params: Promise<{ rid: string }> }) {
+  const { rid } = await params;
+  const sb = await criarClienteServidor();
+  const { data: r } = await sb.from("rdos").select("*").eq("id", rid).single();
+  if (!r) notFound();
+  const { data: { user } } = await sb.auth.getUser();
+  const { data: eu } = await sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single();
+  const [{ data: o }, { data: itens }, { data: ativs }, { data: marcadas }, { data: fotos }, { data: feitasTodas }, { data: nomes }] = await Promise.all([
+    sb.from("obras").select("id,nome,apto,endereco").eq("id", r.obra_id).single(),
+    sb.from("itens").select("id,cod,descricao,ordem").eq("obra_id", r.obra_id).order("ordem"),
+    sb.from("atividades").select("id,item_id,descricao,ordem").eq("obra_id", r.obra_id).order("ordem"),
+    sb.from("rdo_atividades").select("atividade_id").eq("rdo_id", rid),
+    sb.from("rdo_fotos").select("id,path,legenda").eq("rdo_id", rid).order("tirada_em"),
+    sb.rpc("atividades_feitas", { o: r.obra_id }),
+    sb.from("profiles").select("id,nome"),
+  ]);
+  const urls = fotos?.length ? (await sb.storage.from("fotos").createSignedUrls(fotos.map((f) => f.path), 3600)).data ?? [] : [];
+  const nome = (id: string | null) => (nomes ?? []).find((p) => p.id === id)?.nome ?? "";
+  const perfil = eu?.perfil ?? "";
+  const podeEditar = ["diretor", "engenheiro", "encarregado"].includes(perfil) && (r.status !== "aprovado" || perfil === "diretor");
+  const podeAprovar = ["diretor", "engenheiro"].includes(perfil);
+  const minhas = new Set((marcadas ?? []).map((m) => m.atividade_id));
+  const antes = new Set((feitasTodas ?? []).map((f: { atividade_id: string }) => f.atividade_id).filter((x: string) => !minhas.has(x)));
+  const grupos = (itens ?? []).map((i) => ({
+    id: i.id, titulo: `${i.cod}. ${i.descricao}`,
+    ativs: (ativs ?? []).filter((a) => a.item_id === i.id && !antes.has(a.id)).map((a) => ({ id: a.id, descricao: a.descricao })),
+  })).filter((g) => g.ativs.length);
+
+  return (
+    <main className="wrap">
+      <Link href={`/obras/${r.obra_id}`} className="meta">‹ {o?.nome}</Link>
+      <h2 style={{ marginBottom: 0 }}>RDO de {new Date(r.data + "T12:00").toLocaleDateString("pt-BR")}</h2>
+      <p className="meta" style={{ marginTop: 4 }}>
+        {r.status === "rascunho" ? "Rascunho" : r.status === "enviado" ? `Enviado por ${nome(r.enviado_por)}, aguardando aprovação` : `Aprovado por ${nome(r.aprovado_por)} · enviado por ${nome(r.enviado_por)}`}
+      </p>
+      <FormRdo
+        rdo={{ id: r.id, obra_id: r.obra_id, status: r.status, clima: r.clima ?? {}, mao: r.mao_de_obra ?? [], ocorrencias: r.ocorrencias ?? "" }}
+        fotos={(fotos ?? []).map((f, k) => ({ id: f.id, url: urls[k]?.signedUrl ?? "", legenda: f.legenda ?? "" }))}
+        grupos={grupos}
+        marcadas={[...minhas]}
+        podeEditar={podeEditar}
+        podeAprovar={podeAprovar}
+      />
+    </main>
+  );
+}

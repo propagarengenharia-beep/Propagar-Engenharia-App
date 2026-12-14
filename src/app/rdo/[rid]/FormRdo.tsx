@@ -1,0 +1,163 @@
+"use client";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { criarClienteNavegador } from "@/lib/supabase/client";
+
+type Mao = { funcao: string; qtd: number };
+type Props = {
+  rdo: { id: string; obra_id: string; status: string; clima: { manha?: string; tarde?: string; praticavel?: boolean }; mao: Mao[]; ocorrencias: string };
+  fotos: { id: string; url: string; legenda: string }[];
+  grupos: { id: string; titulo: string; ativs: { id: string; descricao: string }[] }[];
+  marcadas: string[];
+  podeEditar: boolean;
+  podeAprovar: boolean;
+};
+const CLIMA = ["Ensolarado", "Nublado", "Chuvoso"];
+const FUNCOES = ["Engenheiro", "Mestre de obras", "Pedreiro", "Ajudante", "Servente", "Eletricista", "Encanador", "Pintor", "Gesseiro", "Marceneiro", "Marmorista", "Serralheiro", "Técnico de automação", "Limpeza"];
+
+// Reduz a foto no celular antes de enviar (máx. 1600 px, JPEG).
+async function comprimir(f: File): Promise<Blob> {
+  const img = await createImageBitmap(f);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise((ok) => c.toBlob((b) => ok(b!), "image/jpeg", 0.75));
+}
+
+const Cam = () => (
+  <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="4" />
+  </svg>
+);
+
+export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, podeAprovar }: Props) {
+  const sb = criarClienteNavegador();
+  const router = useRouter();
+  const arq = useRef<HTMLInputElement>(null);
+  const [clima, setClima] = useState({ manha: rdo.clima.manha ?? "Ensolarado", tarde: rdo.clima.tarde ?? "Ensolarado", praticavel: rdo.clima.praticavel ?? true });
+  const [mao, setMao] = useState<Mao[]>(rdo.mao);
+  const [ocor, setOcor] = useState(rdo.ocorrencias);
+  const [sel, setSel] = useState(new Set(marcadas));
+  const [busca, setBusca] = useState("");
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const edita = podeEditar && (rdo.status !== "aprovado");
+
+  async function enviarFotos(lista: FileList | null) {
+    if (!lista?.length) return;
+    setOcupado(true); setMsg(`Enviando ${lista.length} foto(s)…`);
+    for (const f of Array.from(lista)) {
+      const path = `rdo/${rdo.id}/${crypto.randomUUID()}.jpg`;
+      const up = await sb.storage.from("fotos").upload(path, await comprimir(f), { contentType: "image/jpeg" });
+      if (up.error) { setMsg("Erro ao enviar foto: " + up.error.message); setOcupado(false); return; }
+      await sb.from("rdo_fotos").insert({ rdo_id: rdo.id, path });
+    }
+    setOcupado(false); setMsg("Fotos salvas."); router.refresh();
+  }
+  async function salvar(status?: string) {
+    setOcupado(true); setMsg("");
+    const r = await sb.from("rdos").update({ clima, mao_de_obra: mao.filter((m) => m.qtd > 0), ocorrencias: ocor, ...(status ? { status } : {}) }).eq("id", rdo.id);
+    if (r.error) { setOcupado(false); return setMsg("Erro: " + r.error.message); }
+    if (edita) {
+      await sb.from("rdo_atividades").delete().eq("rdo_id", rdo.id);
+      if (sel.size) await sb.from("rdo_atividades").insert([...sel].map((a) => ({ rdo_id: rdo.id, atividade_id: a })));
+    }
+    setOcupado(false);
+    setMsg(status === "enviado" ? "Enviado para aprovação." : status === "aprovado" ? "RDO aprovado. O avanço da obra foi atualizado." : "Salvo.");
+    router.refresh();
+  }
+  async function aprovar() {
+    setOcupado(true);
+    const r = await sb.from("rdos").update({ status: "aprovado" }).eq("id", rdo.id);
+    setOcupado(false);
+    if (r.error) return setMsg("Erro: " + r.error.message);
+    setMsg("RDO aprovado. O avanço da obra foi atualizado."); router.refresh();
+  }
+  const alterna = (id: string) => { const s = new Set(sel); if (s.has(id)) s.delete(id); else s.add(id); setSel(s); };
+
+  return (
+    <>
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Fotos ({fotos.length})</h3>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
+          {fotos.map((f) => <a key={f.id} href={f.url} target="_blank" rel="noopener"><img src={f.url} alt="Foto do RDO" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8 }} /></a>)}
+        </div>
+        {edita && (
+          <>
+            <input ref={arq} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => enviarFotos(e.target.files)} />
+            <button className="acc" disabled={ocupado} onClick={() => arq.current?.click()} style={{ width: "100%", marginTop: 10, minHeight: 64, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", fontSize: 17 }}>
+              <Cam /> Tirar / adicionar fotos
+            </button>
+          </>
+        )}
+      </div>
+
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Clima</h3>
+        <div style={{ display: "flex", gap: 8 }}>
+          {(["manha", "tarde"] as const).map((p) => (
+            <div key={p} style={{ flex: 1 }}>
+              <label htmlFor={p}>{p === "manha" ? "Manhã" : "Tarde"}</label>
+              <select id={p} disabled={!edita} value={clima[p]} onChange={(e) => setClima({ ...clima, [p]: e.target.value })}>{CLIMA.map((c) => <option key={c}>{c}</option>)}</select>
+            </div>
+          ))}
+        </div>
+        <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}>
+          <input type="checkbox" disabled={!edita} style={{ width: 22, minHeight: 22 }} checked={clima.praticavel} onChange={(e) => setClima({ ...clima, praticavel: e.target.checked })} /> Dia praticável
+        </label>
+      </div>
+
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Equipe</h3>
+        {mao.length === 0 && <p className="meta">Ninguém lançado.</p>}
+        {mao.map((m, k) => (
+          <div key={k} style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+            <select aria-label="Função" disabled={!edita} value={m.funcao} onChange={(e) => setMao(mao.map((x, j) => j === k ? { ...x, funcao: e.target.value } : x))} style={{ flex: 1 }}>
+              {[m.funcao, ...FUNCOES.filter((f) => f !== m.funcao)].map((f) => <option key={f}>{f}</option>)}
+            </select>
+            <input aria-label="Quantidade" disabled={!edita} type="number" min={0} inputMode="numeric" value={m.qtd} onChange={(e) => setMao(mao.map((x, j) => j === k ? { ...x, qtd: +e.target.value } : x))} style={{ width: 80 }} />
+          </div>
+        ))}
+        {edita && <button onClick={() => setMao([...mao, { funcao: "Pedreiro", qtd: 1 }])}>+ Função</button>}
+      </div>
+
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Atividades concluídas hoje</h3>
+        <p className="meta" style={{ marginTop: 0 }}>Marque o que foi finalizado. As já concluídas antes não aparecem. Só contam no avanço depois que o RDO for aprovado.</p>
+        {edita && <input placeholder="Buscar atividade" value={busca} onChange={(e) => setBusca(e.target.value)} style={{ marginBottom: 8 }} />}
+        {grupos.map((g) => {
+          const l = g.ativs.filter((a) => (edita || sel.has(a.id)) && a.descricao.toLowerCase().includes(busca.toLowerCase()));
+          if (!l.length) return null;
+          return (
+            <div key={g.id} style={{ marginBottom: 8 }}>
+              <b style={{ fontSize: 14 }}>{g.titulo}</b>
+              {l.map((a) => (
+                <button key={a.id} className="ativ" role="checkbox" aria-checked={sel.has(a.id)} disabled={!edita} onClick={() => alterna(a.id)}>
+                  <span className={"caixa" + (sel.has(a.id) ? " on" : "")} aria-hidden="true">{sel.has(a.id) ? "✓" : ""}</span>
+                  <span style={{ flex: 1 }}>{a.descricao}</span>
+                </button>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Ocorrências e observações</h3>
+        <textarea aria-label="Ocorrências" disabled={!edita} rows={4} value={ocor} onChange={(e) => setOcor(e.target.value)} />
+      </div>
+
+      {msg && <p className="meta" role="status">{msg}</p>}
+      {edita && (
+        <div style={{ display: "flex", gap: 8 }}>
+          <button disabled={ocupado} onClick={() => salvar()} style={{ flex: 1 }}>Salvar</button>
+          {rdo.status === "rascunho" && <button className="pri" disabled={ocupado} onClick={() => salvar("enviado")} style={{ flex: 2 }}>Enviar para aprovação</button>}
+        </div>
+      )}
+      {podeAprovar && rdo.status === "enviado" && (
+        <button className="pri" disabled={ocupado} onClick={async () => { await salvar(); await aprovar(); }} style={{ width: "100%", marginTop: 10, background: "var(--ok)", borderColor: "var(--ok)", color: "#000" }}>Aprovar RDO</button>
+      )}
+    </>
+  );
+}

@@ -45,11 +45,17 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
     );
   } else {
     const { data: rdos } = await sb.from("rdos").select("id,data,status").eq("obra_id", id).order("data", { ascending: false });
+    const podeCriar = ["diretor", "engenheiro", "encarregado"].includes(eu?.perfil ?? "");
+    const ST: Record<string, string> = { rascunho: "Rascunho", enviado: "Aguardando aprovação", aprovado: "Aprovado" };
     corpo = (
       <>
+        {podeCriar && <a href={`/obras/${id}/novo-rdo`} className="card acc" style={{ textAlign: "center", fontWeight: 700 }}>+ Novo RDO</a>}
         {(rdos ?? []).length === 0 && <p className="meta">Nenhum relatório ainda.</p>}
         {(rdos ?? []).map((r) => (
-          <div key={r.id} className="card">RDO de {new Date(r.data + "T12:00").toLocaleDateString("pt-BR")} · {r.status}</div>
+          <Link key={r.id} href={`/rdo/${r.id}`} className="card obra">
+            <div style={{ flex: 1 }}><b>RDO de {new Date(r.data + "T12:00").toLocaleDateString("pt-BR")}</b></div>
+            <span className="meta">{ST[r.status] ?? r.status}</span>
+          </Link>
         ))}
       </>
     );
