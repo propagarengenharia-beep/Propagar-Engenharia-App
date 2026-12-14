@@ -5,6 +5,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { TIPO_NOME, stNome } from "@/lib/solic";
 import Interacao from "./Interacao";
 import ApagarPost from "./ApagarPost";
+import Carrossel from "./Carrossel";
 import Notificacoes from "../Notificacoes";
 import Avatar from "../Avatar";
 import { urlsDeFoto } from "@/lib/avatar";
@@ -149,16 +150,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                   {p.livre && (p.autorId === quem?.id || perf.perfil === "diretor") && <ApagarPost id={p.livre} />}
                   {p.selo && <span className="meta" style={{ fontSize: 12, border: "1px solid var(--line)", borderRadius: 999, padding: "2px 8px", color: p.selo === "Aprovado" ? "var(--ok)" : undefined }}>{p.selo}</span>}
                 </div>
-                {p.midias.length > 0 && (
-                  <div style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", gap: 2, background: "#000" }}>
-                    {p.midias.map((m, k) => m.tipo === "video"
-                      ? <video key={k} src={m.url} controls playsInline preload="metadata" style={{ flex: "0 0 100%", width: "100%", maxHeight: 520, scrollSnapAlign: "start" }} />
-                      // eslint-disable-next-line @next/next/no-img-element
-                      : <img key={k} src={m.url} alt={`Foto ${k + 1} de ${p.midias.length} · ${p.obraNome}`} loading="lazy" style={{ flex: "0 0 100%", width: "100%", maxHeight: 520, objectFit: "cover", scrollSnapAlign: "start" }} />)}
-                  </div>
-                )}
+                {p.midias.length > 0 && <Carrossel midias={p.midias} nome={p.obraNome} />}
                 <div style={{ padding: "10px 14px 14px" }}>
-                  {p.midias.length > 1 && <div className="meta" style={{ fontSize: 12, marginBottom: 4 }}>{p.midias.length} fotos/vídeos · arraste para o lado</div>}
                   {p.titulo && <div style={{ fontWeight: 600 }}>{p.titulo}</div>}
                   {p.texto && <p style={{ margin: "4px 0 0", whiteSpace: "pre-wrap" }}>{p.texto}</p>}
                   {p.lista?.map((l, k) => <div key={k} className="meta" style={{ marginTop: 4 }}>{l}</div>)}
