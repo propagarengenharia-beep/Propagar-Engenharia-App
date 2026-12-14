@@ -23,9 +23,10 @@ export default async function Inicio() {
         {diretor && <Link href="/usuarios" className="card" style={{ margin: 0, padding: "10px 14px" }}>Usuários</Link>}
         <Sair />
       </div>
-      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
         <Link href="/relatorio" className="card acc" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700, color: "#000" }}>Relatório de obra</Link>
         <Link href="/solicitacoes" className="card acc" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700, color: "#000" }}>Solicitações</Link>
+        <Link href="/feed" className="card" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700 }}>Feed</Link>
         <Link href="/estoque" className="card" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700 }}>Estoque</Link>
       </div>
       {(obras ?? []).map((o, k) => {
