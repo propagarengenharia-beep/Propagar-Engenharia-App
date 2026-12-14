@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ExcluirRdo from "./ExcluirRdo";
 import { eVideo } from "@/lib/foto";
 import { notFound } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -49,6 +50,7 @@ export default async function Rdo({ params }: { params: Promise<{ rid: string }>
         podeEditar={podeEditar}
         podeAprovar={podeAprovar}
       />
+      {perfil === "diretor" && <ExcluirRdo id={r.id} obraId={r.obra_id} aprovado={r.status === "aprovado"} />}
     </main>
   );
 }
