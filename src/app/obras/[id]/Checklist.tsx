@@ -9,7 +9,7 @@ type Item = { id: string; cod: string; descricao: string; pct: number; ativs: At
 const dataBR = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR");
 
 // Engenheiro e diretor marcam a atividade como concluída direto aqui. Toque de novo desfaz.
-export default function Checklist({ obraId, itens, podeMarcar }: { obraId: string; itens: Item[]; podeMarcar: boolean }) {
+export default function Checklist({ obraId, itens, podeMarcar, vePct = true }: { obraId: string; itens: Item[]; podeMarcar: boolean; vePct?: boolean }) {
   const sb = criarClienteNavegador();
   const router = useRouter();
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -47,9 +47,9 @@ export default function Checklist({ obraId, itens, podeMarcar }: { obraId: strin
                 <b>{i.cod}. {i.descricao}</b>
                 <div className="meta">{nf} de {i.ativs.length} atividades</div>
               </div>
-              <b>{Number(i.pct).toLocaleString("pt-BR")}%</b>
+              {vePct && <b>{Number(i.pct).toLocaleString("pt-BR")}%</b>}
             </summary>
-            <div className="bar"><i style={{ width: `${i.pct}%` }} /></div>
+            {vePct && <div className="bar"><i style={{ width: `${i.pct}%` }} /></div>}
             {i.ativs.map((a) => {
               const quem = a.conc ? `Ok de ${a.conc.por_nome || "engenheiro"} em ${dataBR(a.conc.em)}` : a.feita ? "Concluída em RDO aprovado" : "";
               const corpo = (

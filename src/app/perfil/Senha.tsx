@@ -20,7 +20,7 @@ export default function Senha() {
     setOk(true); setMsg("Senha trocada. Use a nova senha na próxima vez que entrar."); setS1(""); setS2("");
   }
   return (
-    <form id="senha" className="card" onSubmit={salvar} style={{ scrollMarginTop: 70 }}>
+    <form id="senha" className="card" onSubmit={salvar} style={{ scrollMarginTop: 140 }}>
       <h3 style={{ marginTop: 0 }}>Mudar senha</h3>
       <label htmlFor="s1">Nova senha</label>
       <input id="s1" type="password" autoComplete="new-password" value={s1} onChange={(e) => setS1(e.target.value)} />

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { brl } from "@/lib/tipos";
+import { brl, veAvanco } from "@/lib/tipos";
 import { hojeBR, TIPO_NOME } from "@/lib/solic";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +12,7 @@ export default async function Inicio() {
   const uid = (await sb.auth.getUser()).data.user?.id ?? "";
   const { data: eu } = await sb.from("profiles").select("perfil").eq("id", uid).single();
   const aprova = eu?.perfil === "diretor" || eu?.perfil === "engenheiro";
+  const vePct = veAvanco(eu?.perfil);
   const interno = !!eu && !["cliente", "arquiteta"].includes(eu.perfil);
   const hoje = hojeBR();
   // "Para fazer hoje": RDO para aprovar, meus rascunhos, pedidos atrasados e obras sem RDO
@@ -30,7 +31,7 @@ export default async function Inicio() {
   const dBR = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
   const tarefas = paraAprovar.length + meusRascunhos.length + (atrasados ?? []).length + semRdo.length;
   const diretor = eu?.perfil === "diretor";
-  const avancos = await Promise.all((obras ?? []).map((o) => sb.rpc("avanco_obra", { o: o.id }).single<{ pct: number; executado: number | null; total: number | null }>()));
+  const avancos = await Promise.all((obras ?? []).map((o) => !vePct ? Promise.resolve({ data: null }) : sb.rpc("avanco_obra", { o: o.id }).single<{ pct: number; executado: number | null; total: number | null }>()));
 
   return (
     <main className="wrap">
@@ -72,9 +73,9 @@ export default async function Inicio() {
                 {diretor && a ? ` · ${brl(a.executado)} de ${brl(a.total)}` : ""}
                 {diretor && !o.contrato_assinado ? <b className="ruim"> · falta contrato assinado</b> : null}
               </div>
-              <div className="bar"><i style={{ width: `${pct}%` }} /></div>
+              {vePct && <div className="bar"><i style={{ width: `${pct}%` }} /></div>}
             </div>
-            <div className="pct">{Math.round(pct)}%</div>
+            {vePct && <div className="pct">{Math.round(pct)}%</div>}
           </Link>
         );
       })}

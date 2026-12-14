@@ -1,5 +1,6 @@
 "use client";
 import { avisar } from "@/lib/avisar";
+import { enfileirar, listarFila, processarFila } from "@/lib/fila";
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -57,13 +58,20 @@ export default function Lista({ lista, perfil, ver, destaque }: { lista: Item[];
   }
   async function comFoto(files: FileList | null) {
     if (!files?.length || !alvo) return;
-    setOcupado(true); setMsg("Enviando foto…");
+    setOcupado(true); setMsg("Guardando foto…");
     const loc = await gps();
     const path = `solicitacoes/${alvo.id}/${crypto.randomUUID()}.jpg`;
-    const up = await sb.storage.from("fotos").upload(path, await comprimir(files[0]), { contentType: "image/jpeg" });
-    if (up.error) { setOcupado(false); return setMsg("Erro ao enviar foto: " + up.error.message); }
-    await mudar(alvo.id, alvo.st, path, loc);
+    try {
+      await enfileirar({ path, blob: await comprimir(files[0]), acao: { tipo: "etapa", sid: alvo.id, st: alvo.st, lat: loc?.lat ?? null, lng: loc?.lng ?? null } });
+    } catch (e) { setOcupado(false); return setMsg("Não consegui guardar a foto: " + (e as Error).message); }
     if (arq.current) arq.current.value = "";
+    setMsg("Enviando foto…");
+    await processarFila(sb);
+    const ficou = (await listarFila()).some((i) => i.path === path);
+    setOcupado(false);
+    if (ficou) return setMsg("Sem sinal agora: a foto ficou guardada no celular. A etapa é registrada sozinha quando a internet voltar.");
+    router.push(fim({ status: alvo.st }) ? `/solicitacoes?v=feitos&d=${alvo.id}` : `/solicitacoes?d=${alvo.id}`);
+    router.refresh();
   }
   async function urgente(s: Item, v: boolean) {
     const r = await sb.rpc("marcar_urgente", { sid: s.id, urgente: v });

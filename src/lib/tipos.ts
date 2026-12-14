@@ -10,6 +10,9 @@ export const PERFIL_NOME: Record<Perfil, string> = {
   cliente: "Cliente",
 };
 
+// Quem vê a porcentagem de avanço das obras (logística, motorista, arquiteta e cliente não veem)
+export const veAvanco = (p?: string | null) => p === "diretor" || p === "engenheiro" || p === "encarregado";
+
 export const brl = (v: number | null | undefined) =>
   (v ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 

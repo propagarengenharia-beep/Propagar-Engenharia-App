@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { VERSAO } from "@/lib/versao";
 import Abas from "./Abas";
+import FilaEnvio from "./FilaEnvio";
 
 export const metadata: Metadata = {
   title: "PROPAGAR APP",
@@ -24,13 +25,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR">
       <body>
+        <div style={{ position: "sticky", top: 0, zIndex: 15 }}>
         <header className="top"><Logo /><h1>PROPAGAR APP</h1>
           <span title={`${VERSAO.fase}, revisão ${VERSAO.rev} de ${VERSAO.data}`} style={{ background: "#EBBE12", color: "#000", borderRadius: 999, padding: "3px 10px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
             TESTE · rev. {VERSAO.rev} · {VERSAO.data.slice(0, 5)}
           </span>
         </header>
-        {children}
         <Abas />
+        <FilaEnvio />
+        </div>
+        {children}
       </body>
     </html>
   );

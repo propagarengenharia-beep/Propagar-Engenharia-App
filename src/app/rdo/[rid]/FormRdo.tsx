@@ -1,6 +1,7 @@
 "use client";
 import { avisar } from "@/lib/avisar";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { EVENTO, enfileirar, listarFila, processarFila } from "@/lib/fila";
 import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
@@ -45,16 +46,36 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
   const [ocupado, setOcupado] = useState(false);
   const edita = podeEditar && (rdo.status !== "aprovado");
 
+  // Fotos guardadas no celular que ainda não subiram (sem sinal)
+  const [pend, setPend] = useState<{ id: string; url: string }[]>([]);
+  useEffect(() => {
+    let urls: string[] = [];
+    const ler = async () => {
+      const l = (await listarFila().catch(() => [])).filter((i) => i.acao.tipo === "rdo" && i.acao.rdo_id === rdo.id);
+      urls.forEach((u) => URL.revokeObjectURL(u));
+      const novos = l.map((i) => ({ id: i.id, url: URL.createObjectURL(i.blob) }));
+      urls = novos.map((x) => x.url); setPend(novos);
+    };
+    ler();
+    window.addEventListener(EVENTO, ler);
+    return () => { window.removeEventListener(EVENTO, ler); urls.forEach((u) => URL.revokeObjectURL(u)); };
+  }, [rdo.id]);
+
   async function enviarFotos(lista: FileList | null) {
     if (!lista?.length) return;
-    setOcupado(true); setMsg(`Enviando ${lista.length} foto(s)…`);
-    for (const f of Array.from(lista)) {
-      const path = `rdo/${rdo.id}/${crypto.randomUUID()}.jpg`;
-      const up = await sb.storage.from("fotos").upload(path, await comprimir(f), { contentType: "image/jpeg" });
-      if (up.error) { setMsg("Erro ao enviar foto: " + up.error.message); setOcupado(false); return; }
-      await sb.from("rdo_fotos").insert({ rdo_id: rdo.id, path });
-    }
-    setOcupado(false); setMsg("Fotos salvas."); router.refresh();
+    setOcupado(true); setMsg(`Guardando ${lista.length} foto(s)…`);
+    try {
+      for (const f of Array.from(lista)) {
+        await enfileirar({ path: `rdo/${rdo.id}/${crypto.randomUUID()}.jpg`, blob: await comprimir(f), acao: { tipo: "rdo", rdo_id: rdo.id } });
+      }
+    } catch (e) { setOcupado(false); return setMsg("Não consegui guardar a foto: " + (e as Error).message); }
+    if (arq.current) arq.current.value = "";
+    setMsg("Enviando…");
+    const resta = (await listarFila()).filter((i) => i.acao.tipo === "rdo" && i.acao.rdo_id === rdo.id).length;
+    const depois = resta ? await processarFila(sb).then(async () => (await listarFila()).filter((i) => i.acao.tipo === "rdo" && i.acao.rdo_id === rdo.id).length) : 0;
+    setOcupado(false);
+    setMsg(depois ? `Sem sinal agora: ${depois} foto(s) guardada(s) no celular. Elas sobem sozinhas quando a internet voltar, pode continuar o RDO.` : "Fotos salvas.");
+    router.refresh();
   }
   async function salvar(status?: string) {
     setOcupado(true); setMsg("");
@@ -83,9 +104,15 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
   return (
     <>
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Fotos ({fotos.length})</h3>
+        <h3 style={{ marginTop: 0 }}>Fotos ({fotos.length + pend.length})</h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
           {fotos.map((f) => <a key={f.id} href={f.url} target="_blank" rel="noopener"><img src={f.url} alt="Foto do RDO" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8 }} /></a>)}
+          {pend.map((f) => (
+            <div key={f.id} style={{ position: "relative" }}>
+              <img src={f.url} alt="Foto aguardando envio" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8, opacity: 0.6 }} />
+              <span style={{ position: "absolute", left: 4, bottom: 4, right: 4, background: "rgba(0,0,0,.7)", color: "#fff", fontSize: 11, borderRadius: 6, padding: "2px 4px", textAlign: "center" }}>no celular · aguardando sinal</span>
+            </div>
+          ))}
         </div>
         {edita && (
           <>

@@ -7,7 +7,7 @@ import { criarClienteNavegador } from "@/lib/supabase/client";
 import Avatar from "./Avatar";
 import Mais from "./Mais";
 
-// Barra fixa embaixo, estilo Instagram: Feed · Obras · + · Pedidos · Perfil
+// Barra de ícones fixa no topo, logo abaixo do cabeçalho: Feed · Obras · + · Pedidos · Perfil
 const ic = (d: React.ReactNode, on: boolean) => (
   <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={on ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 );
@@ -45,14 +45,14 @@ export default function Abas() {
   );
   return (
     <>
-      <nav aria-label="Navegação" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 15, background: "var(--card)", borderTop: "1px solid var(--line)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <nav aria-label="Navegação" style={{ background: "var(--card)", borderBottom: "1px solid var(--line)", boxShadow: "0 2px 6px #0001" }}>
         <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", alignItems: "center" }}>
           {interno && tab("/feed", "Feed", FEED)}
           {tab("/obras", "Obras", OBRAS, cont.obras)}
           {interno && (
             <div style={{ flex: 1, display: "flex", justifyContent: "center" }}>
               <button onClick={() => setMais(true)} aria-label="Nova ação" aria-expanded={mais}
-                style={{ width: 54, height: 54, borderRadius: 16, background: "#EBBE12", border: 0, color: "#000", fontSize: 34, lineHeight: 1, padding: 0, boxShadow: "0 3px 10px #0004", marginTop: -14 }}>+</button>
+                style={{ width: 46, height: 46, borderRadius: 14, background: "#EBBE12", border: 0, color: "#000", fontSize: 30, lineHeight: 1, padding: 0, boxShadow: "0 2px 6px #0003" }}>+</button>
             </div>
           )}
           {interno && tab("/solicitacoes", "Pedidos", PEDIDOS, cont.pedidos)}

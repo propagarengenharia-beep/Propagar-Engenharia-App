@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import Checklist from "./Checklist";
+import { veAvanco } from "@/lib/tipos";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,8 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
   const { data: { user } } = await sb.auth.getUser();
   const { data: eu } = await sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single();
   const podeMarcar = eu?.perfil === "diretor" || eu?.perfil === "engenheiro";
-  const { data: a } = await sb.rpc("avanco_obra", { o: id }).single<{ pct: number }>();
+  const vePct = veAvanco(eu?.perfil);
+  const { data: a } = vePct ? await sb.rpc("avanco_obra", { o: id }).single<{ pct: number }>() : { data: null };
 
   let corpo;
   if (aba === "itens") {
@@ -40,7 +42,7 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
           O % sobe com as atividades concluídas em RDOs aprovados
           {podeMarcar ? ". Engenheiro e diretor podem marcar aqui direto: toque na atividade para dar o ok (toque de novo para desfazer)." : " ou validadas pelo engenheiro."}
         </p>
-        <Checklist obraId={id} itens={lista} podeMarcar={podeMarcar} />
+        <Checklist obraId={id} itens={lista} podeMarcar={podeMarcar} vePct={vePct} />
       </>
     );
   } else {
@@ -66,11 +68,11 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
       <Link href="/obras" className="meta">‹ Obras</Link>
       <h2 style={{ marginBottom: 0 }}>{o.nome}</h2>
       <p className="meta" style={{ marginTop: 4 }}>{o.apto ? `${o.apto} · ` : ""}{o.endereco}</p>
-      <div className="card">
+      {vePct && <div className="card">
         <div className="meta">Avanço físico ponderado</div>
         <div style={{ font: "700 36px/1 system-ui" }}>{Number(a?.pct ?? 0).toLocaleString("pt-BR")}%</div>
         <div className="bar" style={{ height: 10 }}><i style={{ width: `${a?.pct ?? 0}%` }} /></div>
-      </div>
+      </div>}
       <nav className="abas">
         <Link href={`/obras/${id}`} className={aba === "rdo" ? "on" : ""}>Relatórios diários</Link>
         <Link href={`/obras/${id}?aba=itens`} className={aba === "itens" ? "on" : ""}>Itens do contrato</Link>
