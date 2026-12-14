@@ -2,13 +2,14 @@
 import { avisar } from "@/lib/avisar";
 import { useEffect, useRef, useState } from "react";
 import { EVENTO, enfileirar, listarFila, processarFila } from "@/lib/fila";
+import { LIMITE_VIDEO, extensaoVideo } from "@/lib/foto";
 import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
 type Mao = { funcao: string; qtd: number };
 type Props = {
   rdo: { id: string; obra_id: string; status: string; clima: { manha?: string; tarde?: string; praticavel?: boolean }; mao: Mao[]; ocorrencias: string };
-  fotos: { id: string; url: string; legenda: string }[];
+  fotos: { id: string; url: string; legenda: string; video?: boolean }[];
   grupos: { id: string; titulo: string; ativs: { id: string; descricao: string }[] }[];
   marcadas: string[];
   podeEditar: boolean;
@@ -37,6 +38,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
   const sb = criarClienteNavegador();
   const router = useRouter();
   const arq = useRef<HTMLInputElement>(null);
+  const gal = useRef<HTMLInputElement>(null);
   const [clima, setClima] = useState({ manha: rdo.clima.manha ?? "Ensolarado", tarde: rdo.clima.tarde ?? "Ensolarado", praticavel: rdo.clima.praticavel ?? true });
   const [mao, setMao] = useState<Mao[]>(rdo.mao);
   const [ocor, setOcor] = useState(rdo.ocorrencias);
@@ -47,13 +49,13 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
   const edita = podeEditar && (rdo.status !== "aprovado");
 
   // Fotos guardadas no celular que ainda não subiram (sem sinal)
-  const [pend, setPend] = useState<{ id: string; url: string }[]>([]);
+  const [pend, setPend] = useState<{ id: string; url: string; video: boolean }[]>([]);
   useEffect(() => {
     let urls: string[] = [];
     const ler = async () => {
       const l = (await listarFila().catch(() => [])).filter((i) => i.acao.tipo === "rdo" && i.acao.rdo_id === rdo.id);
       urls.forEach((u) => URL.revokeObjectURL(u));
-      const novos = l.map((i) => ({ id: i.id, url: URL.createObjectURL(i.blob) }));
+      const novos = l.map((i) => ({ id: i.id, url: URL.createObjectURL(i.blob), video: i.blob.type.startsWith("video/") }));
       urls = novos.map((x) => x.url); setPend(novos);
     };
     ler();
@@ -63,18 +65,28 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
 
   async function enviarFotos(lista: FileList | null) {
     if (!lista?.length) return;
-    setOcupado(true); setMsg(`Guardando ${lista.length} foto(s)…`);
+    setOcupado(true); setMsg(`Guardando ${lista.length} arquivo(s)…`);
+    const grandes: string[] = [];
     try {
       for (const f of Array.from(lista)) {
-        await enfileirar({ path: `rdo/${rdo.id}/${crypto.randomUUID()}.jpg`, blob: await comprimir(f), acao: { tipo: "rdo", rdo_id: rdo.id } });
+        const id = crypto.randomUUID();
+        if (f.type.startsWith("video/")) {
+          if (f.size > LIMITE_VIDEO) { grandes.push(f.name); continue; }
+          await enfileirar({ path: `rdo/${rdo.id}/${id}.${extensaoVideo(f)}`, blob: f, acao: { tipo: "rdo", rdo_id: rdo.id } });
+        } else {
+          const blob = await comprimir(f).catch(() => f); // se não der para reduzir, envia o original
+          await enfileirar({ path: `rdo/${rdo.id}/${id}.jpg`, blob, acao: { tipo: "rdo", rdo_id: rdo.id } });
+        }
       }
-    } catch (e) { setOcupado(false); return setMsg("Não consegui guardar a foto: " + (e as Error).message); }
+    } catch (e) { setOcupado(false); return setMsg("Não consegui guardar o arquivo: " + (e as Error).message); }
     if (arq.current) arq.current.value = "";
+    if (gal.current) gal.current.value = "";
     setMsg("Enviando…");
     const resta = (await listarFila()).filter((i) => i.acao.tipo === "rdo" && i.acao.rdo_id === rdo.id).length;
     const depois = resta ? await processarFila(sb).then(async () => (await listarFila()).filter((i) => i.acao.tipo === "rdo" && i.acao.rdo_id === rdo.id).length) : 0;
     setOcupado(false);
-    setMsg(depois ? `Sem sinal agora: ${depois} foto(s) guardada(s) no celular. Elas sobem sozinhas quando a internet voltar, pode continuar o RDO.` : "Fotos salvas.");
+    const aviso = grandes.length ? ` Vídeo acima de 50 MB não foi enviado (${grandes.join(", ")}): grave um vídeo mais curto.` : "";
+    setMsg((depois ? `Sem sinal agora: ${depois} arquivo(s) guardado(s) no celular. Sobem sozinhos quando a internet voltar, pode continuar o RDO.` : "Fotos e vídeos salvos.") + aviso);
     router.refresh();
   }
   async function salvar(status?: string) {
@@ -104,12 +116,16 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
   return (
     <>
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Fotos ({fotos.length + pend.length})</h3>
+        <h3 style={{ marginTop: 0 }}>Fotos e vídeos ({fotos.length + pend.length})</h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
-          {fotos.map((f) => <a key={f.id} href={f.url} target="_blank" rel="noopener"><img src={f.url} alt="Foto do RDO" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8 }} /></a>)}
+          {fotos.map((f) => f.video
+            ? <video key={f.id} src={f.url} controls playsInline preload="metadata" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8, background: "#000" }} />
+            : <a key={f.id} href={f.url} target="_blank" rel="noopener"><img src={f.url} alt="Foto do RDO" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8 }} /></a>)}
           {pend.map((f) => (
             <div key={f.id} style={{ position: "relative" }}>
-              <img src={f.url} alt="Foto aguardando envio" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8, opacity: 0.6 }} />
+              {f.video
+                ? <video src={f.url} muted playsInline preload="metadata" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8, opacity: 0.6, background: "#000" }} />
+                : <img src={f.url} alt="Foto aguardando envio" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8, opacity: 0.6 }} />}
               <span style={{ position: "absolute", left: 4, bottom: 4, right: 4, background: "rgba(0,0,0,.7)", color: "#fff", fontSize: 11, borderRadius: 6, padding: "2px 4px", textAlign: "center" }}>no celular · aguardando sinal</span>
             </div>
           ))}
@@ -117,9 +133,16 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
         {edita && (
           <>
             <input ref={arq} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => enviarFotos(e.target.files)} />
-            <button className="acc" disabled={ocupado} onClick={() => arq.current?.click()} style={{ width: "100%", marginTop: 10, minHeight: 64, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", fontSize: 17 }}>
-              <Cam /> Tirar / adicionar fotos
-            </button>
+            <input ref={gal} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => enviarFotos(e.target.files)} />
+            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+              <button className="acc" disabled={ocupado} onClick={() => arq.current?.click()} style={{ flex: 1, minHeight: 64, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", fontSize: 17 }}>
+                <Cam /> Tirar foto
+              </button>
+              <button disabled={ocupado} onClick={() => gal.current?.click()} style={{ flex: 1, minHeight: 64, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", fontSize: 17 }}>
+                <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="M21 15l-5-5L5 21" /></svg>
+                Galeria (fotos e vídeos)
+              </button>
+            </div>
           </>
         )}
       </div>

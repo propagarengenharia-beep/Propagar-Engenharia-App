@@ -4,13 +4,22 @@ import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { PERFIL_NOME, type Perfil, emailParaLogin } from "@/lib/tipos";
 
-type U = { id: string; nome: string; email: string; perfil: Perfil; todas_obras: boolean; ativo: boolean };
+type U = { id: string; nome: string; email: string; perfil: Perfil; todas_obras: boolean; ativo: boolean; cargo: string | null };
 const PERFIS = Object.keys(PERFIL_NOME) as Perfil[];
+// "Financeiro" = mesmo acesso da diretoria, só muda o nome que aparece
+type Escolha = Perfil | "financeiro";
+const OPCOES = (
+  <>
+    {PERFIS.map((p) => <option key={p} value={p}>{PERFIL_NOME[p]}</option>)}
+    <option value="financeiro">Financeiro (vê tudo, igual à diretoria)</option>
+  </>
+);
+const escolhaDe = (u: U): Escolha => (u.perfil === "diretor" && u.cargo === "Financeiro" ? "financeiro" : u.perfil);
 
 export default function Usuarios({ lista }: { lista: U[] }) {
   const sb = criarClienteNavegador();
   const router = useRouter();
-  const [f, setF] = useState({ nome: "", login: "", senha: "", perfil: "engenheiro" as Perfil, todas: true, tel: "" });
+  const [f, setF] = useState({ nome: "", login: "", senha: "", perfil: "engenheiro" as Escolha, todas: true, tel: "" });
   const [msg, setMsg] = useState("");
   const [erro, setErro] = useState("");
   const [nova, setNova] = useState<Record<string, string>>({});
@@ -18,8 +27,10 @@ export default function Usuarios({ lista }: { lista: U[] }) {
   async function criar(e: React.FormEvent) {
     e.preventDefault();
     setErro(""); setMsg("");
-    const r = await sb.rpc("criar_usuario", { login: f.login, senha: f.senha, nome: f.nome, perfil: f.perfil, todas_obras: f.todas, tel: f.tel });
+    const fin = f.perfil === "financeiro";
+    const r = await sb.rpc("criar_usuario", { login: f.login, senha: f.senha, nome: f.nome, perfil: fin ? "diretor" : f.perfil, todas_obras: fin || f.todas, tel: f.tel });
     if (r.error) return setErro(r.error.message);
+    if (fin) await sb.rpc("definir_cargo", { usuario: r.data, cargo: "Financeiro" });
     setMsg(`${f.nome} cadastrado. Login: ${f.login.trim().toLowerCase()}`);
     setF({ ...f, nome: "", login: "", senha: "", tel: "" });
     router.refresh();
@@ -27,6 +38,20 @@ export default function Usuarios({ lista }: { lista: U[] }) {
   async function atualizar(u: U, mud: Partial<U>) {
     const v = { ...u, ...mud };
     const r = await sb.rpc("atualizar_usuario", { usuario: u.id, perfil: v.perfil, todas_obras: v.todas_obras, ativo: v.ativo });
+    if (r.error) setErro(r.error.message); else router.refresh();
+  }
+  async function mudarPerfil(u: U, e: Escolha) {
+    setErro("");
+    const fin = e === "financeiro";
+    const r = await sb.rpc("atualizar_usuario", { usuario: u.id, perfil: fin ? "diretor" : e, todas_obras: fin || u.todas_obras, ativo: u.ativo });
+    if (r.error) return setErro(r.error.message);
+    if (fin) await sb.rpc("definir_cargo", { usuario: u.id, cargo: "Financeiro" });
+    else if (u.cargo === "Financeiro") await sb.rpc("definir_cargo", { usuario: u.id, cargo: "" });
+    router.refresh();
+  }
+  async function cargo(u: U, c: string) {
+    if ((u.cargo ?? "") === c.trim()) return;
+    const r = await sb.rpc("definir_cargo", { usuario: u.id, cargo: c });
     if (r.error) setErro(r.error.message); else router.refresh();
   }
   async function senha(u: U) {
@@ -47,8 +72,8 @@ export default function Usuarios({ lista }: { lista: U[] }) {
         <label htmlFor="s">Senha (mínimo 6 caracteres)</label>
         <input id="s" required minLength={6} autoComplete="new-password" value={f.senha} onChange={(e) => setF({ ...f, senha: e.target.value })} />
         <label htmlFor="p">Perfil</label>
-        <select id="p" value={f.perfil} onChange={(e) => setF({ ...f, perfil: e.target.value as Perfil })}>
-          {PERFIS.map((p) => <option key={p} value={p}>{PERFIL_NOME[p]}</option>)}
+        <select id="p" value={f.perfil} onChange={(e) => setF({ ...f, perfil: e.target.value as Escolha })}>
+          {OPCOES}
         </select>
         <label htmlFor="t">Telefone (WhatsApp, opcional)</label>
         <input id="t" inputMode="tel" value={f.tel} onChange={(e) => setF({ ...f, tel: e.target.value })} />
@@ -63,14 +88,15 @@ export default function Usuarios({ lista }: { lista: U[] }) {
       {lista.map((u) => (
         <div key={u.id} className="card">
           <b>{u.nome}</b>{!u.ativo && <span className="ruim"> · desativado</span>}
-          <div className="meta">Login: {emailParaLogin(u.email)} · {PERFIL_NOME[u.perfil]}{u.todas_obras ? " · todas as obras" : ""}</div>
+          <div className="meta">Login: {emailParaLogin(u.email)} · {u.cargo || PERFIL_NOME[u.perfil]}{u.todas_obras ? " · todas as obras" : ""}</div>
           <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-            <select aria-label={`Perfil de ${u.nome}`} value={u.perfil} onChange={(e) => atualizar(u, { perfil: e.target.value as Perfil })} style={{ flex: "1 1 160px" }}>
-              {PERFIS.map((p) => <option key={p} value={p}>{PERFIL_NOME[p]}</option>)}
+            <select aria-label={`Perfil de ${u.nome}`} value={escolhaDe(u)} onChange={(e) => mudarPerfil(u, e.target.value as Escolha)} style={{ flex: "1 1 160px" }}>
+              {OPCOES}
             </select>
             <button onClick={() => atualizar(u, { todas_obras: !u.todas_obras })}>{u.todas_obras ? "Só obras dele" : "Todas as obras"}</button>
             <button onClick={() => atualizar(u, { ativo: !u.ativo })}>{u.ativo ? "Desativar" : "Ativar"}</button>
           </div>
+          <input aria-label={`Cargo de ${u.nome}`} placeholder="Cargo que aparece (opcional, ex.: Engenheira)" defaultValue={u.cargo ?? ""} onBlur={(e) => cargo(u, e.target.value)} style={{ marginTop: 8 }} />
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <input aria-label={`Nova senha de ${u.nome}`} placeholder="Nova senha" value={nova[u.id] ?? ""} onChange={(e) => setNova({ ...nova, [u.id]: e.target.value })} />
             <button onClick={() => senha(u)}>Trocar</button>
