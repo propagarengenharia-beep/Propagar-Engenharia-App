@@ -19,10 +19,15 @@ export default async function Inicio() {
     <main className="wrap">
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <h2 style={{ flex: 1 }}>Obras em andamento</h2>
-        {diretor && <Link href="/obras/nova" className="card" style={{ margin: 0, padding: "10px 14px" }}>+ Obra</Link>}
-        {diretor && <Link href="/usuarios" className="card" style={{ margin: 0, padding: "10px 14px" }}>Usuários</Link>}
         <Sair />
       </div>
+      {diretor && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <Link href="/reuniao" className="card pri" style={{ flex: 1, margin: 0, padding: "10px 12px", textAlign: "center", fontWeight: 700 }}>Reunião</Link>
+          <Link href="/obras/nova" className="card" style={{ flex: 1, margin: 0, padding: "10px 12px", textAlign: "center", fontWeight: 700 }}>+ Nova obra</Link>
+          <Link href="/usuarios" className="card" style={{ flex: 1, margin: 0, padding: "10px 12px", textAlign: "center", fontWeight: 700 }}>Usuários</Link>
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
         <Link href="/relatorio" className="card acc" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700, color: "#000" }}>Relatório de obra</Link>
         <Link href="/solicitacoes" className="card acc" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700, color: "#000" }}>Solicitações</Link>
