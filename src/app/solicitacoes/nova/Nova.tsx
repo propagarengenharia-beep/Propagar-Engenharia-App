@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { TIPO_NOME, hojeBR } from "@/lib/solic";
+import Mic from "./Mic";
+import { comprimir } from "@/lib/foto";
 
 type Mat = { id: string; nome: string; un: string; saldo: number };
 type Linha = { material_id: string; nome: string; un: string; qtd: number; novo?: boolean };
@@ -19,12 +21,63 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
   const [qtd, setQtd] = useState(1);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [gerando, setGerando] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [anexos, setAnexos] = useState<{ f: File; tipo: "foto" | "video"; url: string }[]>([]);
+  const comMidia = tipo !== "material";
+  function anexar(files: FileList | null) {
+    if (!files) return;
+    const novos: typeof anexos = [];
+    for (const f of Array.from(files)) {
+      const tipoA = f.type.startsWith("video") ? "video" : "foto";
+      if (tipoA === "video" && f.size > 50 * 1024 * 1024) { setErro("Vídeo muito grande (máx. 50 MB). Grave um vídeo mais curto, de até 1 minuto."); continue; }
+      novos.push({ f, tipo: tipoA, url: URL.createObjectURL(f) });
+    }
+    setAnexos([...anexos, ...novos]);
+  }
   const achados = busca.length >= 2 ? mats.filter((m) => m.nome.toLowerCase().includes(busca.toLowerCase())).slice(0, 8) : [];
 
   function add(m: Mat | null) {
     if (m) setLinhas([...linhas.filter((l) => l.material_id !== m.id), { material_id: m.id, nome: m.nome, un: m.un, qtd }]);
     else setLinhas([...linhas, { material_id: "novo-" + crypto.randomUUID(), nome: busca.trim(), un: "un", qtd, novo: true }]);
     setBusca(""); setQtd(1);
+  }
+  // busca simples (reserva quando a IA não está disponível)
+  function listaLocal(t: string) {
+    const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const ignora = ["sacos", "saco", "barras", "barra", "rolos", "rolo", "metros", "unidades", "pecas", "umas", "uns", "para", "mais"];
+    return t.split(/[,;\n]+|\s+e\s+/).map((x) => x.trim()).filter(Boolean).map((x) => {
+      const n = norm(x);
+      const q = Math.max(1, Math.round(Number((n.match(/\d+(?:[.,]\d+)?/) || ["1"])[0].replace(",", ".")) || 1));
+      const w = n.replace(/\d+(?:[.,]\d+)?/g, " ").split(/\W+/).filter((p) => p.length > 3 && !ignora.includes(p));
+      const m = mats.find((e) => w.some((p) => norm(e.nome).includes(p.replace(/s$/, ""))));
+      const nome = x.replace(/^\s*\d+(?:[.,]\d+)?\s*/, "").replace(/^(sacos?|barras?|rolos?|unidades?|m[²³23]?|kg)\s+(de\s+)?/i, "").trim();
+      return m ? { id: m.id, nome: m.nome, un: m.un, q } : { id: null, nome: nome || x, un: "un", q };
+    });
+  }
+  async function gerar(t?: string) {
+    const pedido = (t ?? texto).trim();
+    if (!pedido) return setAviso("Escreva ou fale o que precisa.");
+    setGerando(true); setAviso("");
+    let itens: { id: string | null; nome: string; un: string; q: number }[] | null = null;
+    let obs = "";
+    try {
+      const r = await fetch("/api/lista-ia", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto: pedido }) });
+      const j = await r.json();
+      itens = Array.isArray(j.itens) && j.itens.length ? j.itens : null;
+      if (!itens) obs = j.motivo === "sem_chave" ? " (IA ainda não ligada, usei a busca simples)" : " (IA indisponível agora, usei a busca simples)";
+    } catch { obs = " (sem internet para a IA, usei a busca simples)"; }
+    if (!itens) itens = listaLocal(pedido);
+    const novas: Linha[] = [...linhas];
+    for (const x of itens) {
+      const m = x.id ? mats.find((e) => e.id === x.id) : mats.find((e) => e.nome.toLowerCase() === x.nome.toLowerCase());
+      const l: Linha = m ? { material_id: m.id, nome: m.nome, un: m.un, qtd: x.q } : { material_id: "novo-" + crypto.randomUUID(), nome: x.nome, un: x.un, qtd: x.q, novo: true };
+      const k = novas.findIndex((y) => (m ? y.material_id === m.id : y.novo && y.nome.toLowerCase() === l.nome.toLowerCase()));
+      if (k >= 0) novas[k] = { ...novas[k], qtd: l.qtd }; else novas.push(l);
+    }
+    setLinhas(novas); setGerando(false);
+    setAviso(itens.length ? `${itens.length} material(is) na lista. Confira e ajuste se precisar.${obs}` : "Não entendi os materiais. Tente: 10 sacos de cimento, 2 m³ de areia.");
   }
   async function enviar() {
     setErro("");
@@ -40,7 +93,20 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
       if (r.error) { setOcupado(false); return setErro("Erro ao cadastrar " + l.nome + ": " + r.error.message); }
       final.push({ ...l, material_id: r.data.id });
     }
-    const s = await sb.from("solicitacoes").insert({ tipo, obra_id: obra, precisa_ate: ate, obs }).select("id").single();
+    const id = crypto.randomUUID();
+    const enviados: { path: string; tipo: "foto" | "video" }[] = [];
+    for (let k = 0; k < anexos.length; k++) {
+      const a = anexos[k];
+      setErro(`Enviando ${a.tipo === "video" ? "vídeo" : "foto"} ${k + 1} de ${anexos.length}…`);
+      const corpo = a.tipo === "foto" ? await comprimir(a.f) : a.f;
+      const ext = a.tipo === "foto" ? "jpg" : (a.f.name.split(".").pop() || "mp4").toLowerCase().slice(0, 5);
+      const path = `solicitacoes/${id}/${crypto.randomUUID()}.${ext}`;
+      const up = await sb.storage.from("fotos").upload(path, corpo, { contentType: a.tipo === "foto" ? "image/jpeg" : a.f.type || "video/mp4" });
+      if (up.error) { setOcupado(false); return setErro("Erro ao enviar " + (a.tipo === "video" ? "vídeo" : "foto") + ": " + up.error.message); }
+      enviados.push({ path, tipo: a.tipo });
+    }
+    setErro("");
+    const s = await sb.from("solicitacoes").insert({ id, tipo, obra_id: obra, precisa_ate: ate, obs, texto_original: texto, anexos: enviados }).select("id").single();
     if (s.error) { setOcupado(false); return setErro("Erro: " + s.error.message); }
     if (final.length) {
       const it = await sb.from("solicitacao_itens").insert(final.map((l) => ({ solicitacao_id: s.data.id, material_id: l.material_id, qtd: l.qtd })));
@@ -59,7 +125,17 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
       <input id="a" type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
       {tipo !== "organizacao" && (
         <>
-          <label htmlFor="b">Material</label>
+          <div style={{ border: "2px solid #EBBE12", borderRadius: 12, padding: 12, margin: "14px 0" }}>
+            <b>Fale ou escreva do seu jeito</b>
+            <p className="meta" style={{ margin: "4px 0 8px" }}>Ex.: 10 sacos de cimento, 2 m³ de areia e uns 500 tijolos. A IA monta a lista e você só confere.</p>
+            <Mic valor={texto} mudar={setTexto} rotulo="Falar a lista" grande ao_terminar={(v) => { if (v.trim()) gerar(v); }} />
+            <textarea aria-label="Pedido em texto livre" rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="O que precisa? Escreva ou toque em Falar a lista" />
+            <button type="button" disabled={gerando} onClick={() => gerar()} style={{ width: "100%", marginTop: 8, minHeight: 48, fontWeight: 700 }}>
+              {gerando ? "Montando a lista…" : "Gerar lista com IA"}
+            </button>
+            {aviso && <p className="meta" aria-live="polite" style={{ margin: "6px 0 0" }}>{aviso}</p>}
+          </div>
+          <label htmlFor="b">Ou adicione um material</label>
           <div style={{ display: "flex", gap: 8 }}>
             <input id="b" placeholder="Digite o nome (ex.: cimento)" value={busca} onChange={(e) => setBusca(e.target.value)} style={{ flex: 1 }} />
             <input aria-label="Quantidade" type="number" min={1} inputMode="decimal" value={qtd} onChange={(e) => setQtd(+e.target.value)} style={{ width: 80 }} />
@@ -75,14 +151,50 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
           {linhas.length > 0 && (
             <ul style={{ paddingLeft: 20 }}>
               {linhas.map((l) => (
-                <li key={l.material_id}>{l.qtd} {l.un} · {l.nome}{l.novo && <span className="meta"> (comprar)</span>} <button onClick={() => setLinhas(linhas.filter((x) => x !== l))} style={{ minHeight: 32, padding: "0 8px" }}>remover</button></li>
+                <li key={l.material_id} style={{ marginBottom: 6 }}><input aria-label={"Quantidade de " + l.nome} type="number" min={1} inputMode="decimal" value={l.qtd} onChange={(e) => setLinhas(linhas.map((x) => (x === l ? { ...x, qtd: +e.target.value } : x)))} style={{ width: 70, display: "inline-block", minHeight: 36 }} /> {l.un} · {l.nome}{l.novo && <span className="meta"> (comprar)</span>} <button onClick={() => setLinhas(linhas.filter((x) => x !== l))} style={{ minHeight: 32, padding: "0 8px" }}>remover</button></li>
               ))}
             </ul>
           )}
         </>
       )}
       <label htmlFor="obs">{tipo === "organizacao" ? "O que precisa ser feito" : "Observações"}</label>
-      <textarea id="obs" rows={4} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Dica: use o microfone do teclado do celular para ditar" />
+      <Mic valor={obs} mudar={setObs} rotulo="Gravar e transcrever" grande={tipo === "organizacao"} />
+      <textarea id="obs" rows={4} value={obs} onChange={(e) => setObs(e.target.value)} placeholder={tipo === "organizacao" ? "Ex.: trocar a caçamba e organizar o material na laje técnica" : "Ex.: entregar pela manhã"} />
+      {comMidia && (
+        <div style={{ marginTop: 12 }}>
+          <b>{tipo === "organizacao" ? "Fotos e vídeos do que precisa ser feito" : "Fotos e vídeos do que vai sair"}</b>
+          <p className="meta" style={{ margin: "2px 0 8px" }}>Mostre para a equipe o que precisa ser retirado ou organizado.</p>
+          <div style={{ display: "flex", gap: 8 }}>
+            <label className="card acc" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700, color: "#000", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="4" /></svg>
+              Tirar foto
+              <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { anexar(e.target.files); e.target.value = ""; }} />
+            </label>
+            <label className="card acc" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700, color: "#000", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2" /><path d="M16 10l6-3v10l-6-3z" /></svg>
+              Gravar vídeo
+              <input type="file" accept="video/*" capture="environment" hidden onChange={(e) => { anexar(e.target.files); e.target.value = ""; }} />
+            </label>
+          </div>
+          <label style={{ display: "block", textAlign: "center", marginTop: 8, cursor: "pointer", textDecoration: "underline" }}>
+            Escolher da galeria
+            <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { anexar(e.target.files); e.target.value = ""; }} />
+          </label>
+          {anexos.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+              {anexos.map((a, k) => (
+                <div key={a.url} style={{ position: "relative" }}>
+                  {a.tipo === "foto"
+                    ? <img src={a.url} alt={"Foto " + (k + 1)} style={{ width: 110, height: 82, objectFit: "cover", borderRadius: 8 }} />
+                    : <video src={a.url} muted playsInline style={{ width: 110, height: 82, objectFit: "cover", borderRadius: 8, background: "#000" }} />}
+                  {a.tipo === "video" && <span style={{ position: "absolute", left: 6, bottom: 6, background: "#000a", color: "#fff", fontSize: 12, padding: "1px 6px", borderRadius: 6 }}>vídeo</span>}
+                  <button type="button" aria-label="Remover anexo" onClick={() => setAnexos(anexos.filter((x) => x !== a))} style={{ position: "absolute", top: 2, right: 2, minHeight: 28, width: 28, padding: 0, borderRadius: 14 }}>✕</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {erro && <p className="erro" role="alert">{erro}</p>}
       <button disabled={ocupado} onClick={enviar} style={{ width: "100%", marginTop: 14, minHeight: 56, background: "#2e9e5b", borderColor: "#2e9e5b", color: "#000", fontWeight: 700 }}>
         {ocupado ? "Enviando…" : "Enviar para logística"}

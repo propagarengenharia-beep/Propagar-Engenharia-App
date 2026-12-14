@@ -8,6 +8,7 @@ import { TIPO_NOME, ST_NOME, stNome, fim, cor, dataBR, horaBR, type Sol } from "
 type Item = Sol & {
   obra: { nome: string; apto: string; end: string; resp: string; tel: string };
   itens: { nome: string; un: string; local: string; qtd: number }[];
+  anexos: { tipo: string; url: string }[];
   eventos: { id: string; status: string; em: string; por: string; foto: string; mapa: string }[];
 };
 
@@ -108,6 +109,13 @@ export default function Lista({ lista, perfil, ver, destaque }: { lista: Item[];
         </div>
         {s.itens.length > 0 && <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>{s.itens.map((i, k) => <li key={k}>{i.qtd} {i.un} · {i.nome}{logis || rua ? <span className="meta"> ({i.local})</span> : null}</li>)}</ul>}
         {s.obs && <p style={{ margin: "8px 0 0" }}>{s.obs}</p>}
+        {s.anexos.length > 0 && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+            {s.anexos.map((a, k) => a.tipo === "video"
+              ? <video key={k} src={a.url} controls playsInline preload="metadata" style={{ width: 220, maxWidth: "100%", borderRadius: 8, background: "#000" }} />
+              : <a key={k} href={a.url} target="_blank" rel="noopener"><img src={a.url} alt={"Foto " + (k + 1) + " do pedido"} style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} /></a>)}
+          </div>
+        )}
         {acoes(s)}
         {urg && !fim(s) && <button onClick={() => urgente(s, !s.urgente_em)} style={{ marginTop: 8, width: "100%", color: s.urgente_em ? "inherit" : "var(--bad)" }}>{s.urgente_em ? "Tirar urgência" : "Urgente"}</button>}
         <details style={{ marginTop: 8 }} open={destaque === s.id}>
