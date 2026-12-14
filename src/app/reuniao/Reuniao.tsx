@@ -99,6 +99,7 @@ export default function Reuniao({ notas, obras }: { notas: Nota[]; obras: { id: 
                 <>
                   <label htmlFor={"dc" + n.id}>O que ficou decidido (opcional)</label>
                   <textarea id={"dc" + n.id} rows={2} value={decisao} onChange={(e) => setDecisao(e.target.value)} />
+                  <Mic valor={decisao} mudar={setDecisao} rotulo="Falar a decisão" />
                   <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                     <button onClick={() => setAberta(null)} style={{ flex: 1 }}>Cancelar</button>
                     <button disabled={ocupado} onClick={() => tratar(n)} style={{ flex: 2, background: "var(--ok)", borderColor: "var(--ok)", color: "#000" }}>Marcar como tratado</button>

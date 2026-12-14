@@ -3,6 +3,7 @@ import { avisar } from "@/lib/avisar";
 import { useEffect, useRef, useState } from "react";
 import { EVENTO, enfileirar, listarFila, processarFila } from "@/lib/fila";
 import { LIMITE_VIDEO, extensaoVideo } from "@/lib/foto";
+import Mic from "../../solicitacoes/nova/Mic";
 import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
@@ -200,6 +201,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Ocorrências e observações</h3>
         <textarea aria-label="Ocorrências" disabled={!edita} rows={4} value={ocor} onChange={(e) => setOcor(e.target.value)} />
+        {edita && <Mic valor={ocor} mudar={setOcor} rotulo="Falar ocorrência" />}
       </div>
 
       {msg && <p className="meta" role="status">{msg}</p>}
