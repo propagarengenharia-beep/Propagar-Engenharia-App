@@ -16,7 +16,7 @@ export default async function Pagina() {
   ]);
   return (
     <main className="wrap">
-      <Link href="/" className="meta">‹ Obras</Link>
+      <Link href="/obras" className="meta">‹ Obras</Link>
       <h2>Nova obra</h2>
       <NovaObra proximo={(ult?.numero ?? 0) + 1} engenheiros={(engs ?? []).map((e) => e.nome).filter(Boolean)} />
     </main>

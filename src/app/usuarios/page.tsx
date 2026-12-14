@@ -13,7 +13,7 @@ export default async function Pagina() {
   const { data: lista } = await sb.from("profiles").select("id,nome,email,perfil,todas_obras,ativo").order("nome");
   return (
     <main className="wrap">
-      <Link href="/" className="meta">‹ Obras</Link>
+      <Link href="/perfil" className="meta">‹ Perfil</Link>
       <h2>Usuários</h2>
       <Usuarios lista={lista ?? []} />
     </main>

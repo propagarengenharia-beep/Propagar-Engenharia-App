@@ -25,7 +25,7 @@ export default function Conta() {
         <input id="senha" type="password" autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
         {msg && <p className={ok ? "meta" : "erro"} role="status">{msg}</p>}
         {ok ? (
-          <Link className="pri" href="/" style={{ display: "block", textAlign: "center", padding: 12, borderRadius: 10, marginTop: 14, textDecoration: "none" }}>Ir para as obras</Link>
+          <Link className="pri" href="/feed" style={{ display: "block", textAlign: "center", padding: 12, borderRadius: 10, marginTop: 14, textDecoration: "none" }}>Ir para as obras</Link>
         ) : (
           <button className="pri" type="submit" style={{ width: "100%", marginTop: 14 }}>Salvar senha</button>
         )}

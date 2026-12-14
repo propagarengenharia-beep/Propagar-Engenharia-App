@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { TIPO_NOME, stNome } from "@/lib/solic";
 import Interacao from "./Interacao";
+import Notificacoes from "../Notificacoes";
 import Avatar from "../Avatar";
 import { urlsDeFoto } from "@/lib/avatar";
 
@@ -49,7 +50,10 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   const diaAntes = diaKey(antes);
   let qc = sb.from("conclusoes").select("atividade_id,obra_id,em,por,por_nome, atividades(descricao)").not("por", "is", null).lte("em", diaAntes).order("em", { ascending: false }).limit(200);
   if (obra) qc = qc.eq("obra_id", obra);
-  const [{ data: rdos }, { data: evs }, { data: concl }] = await Promise.all([qr, qs, qc]);
+  // Posts livres (botão +)
+  let qp = sb.from("feed_posts").select("id,obra_id,texto,midias,user_id,em").lt("em", antes).order("em", { ascending: false }).limit(POR_PAGINA);
+  if (obra) qp = qp.eq("obra_id", obra);
+  const [{ data: rdos }, { data: evs }, { data: concl }, { data: livres }] = await Promise.all([qr, qs, qc, qp]);
 
   const rids = (rdos ?? []).map((r) => r.id);
   const [{ data: fotos }, { data: rat }] = rids.length
@@ -66,6 +70,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   const paths = [
     ...(fotos ?? []).map((f) => f.path),
     ...(evs ?? []).filter((e) => e.foto_path).map((e) => e.foto_path as string),
+    ...(livres ?? []).flatMap((x) => ((x.midias ?? []) as { path: string }[]).map((m) => m.path)),
     ...(evs ?? []).filter((e) => e.status === "solicitado").flatMap((e) => (solDe(e).anexos ?? []).map((a) => a.path)),
   ];
   const assinadas = paths.length ? (await sb.storage.from("fotos").createSignedUrls(paths, 3600)).data ?? [] : [];
@@ -103,6 +108,13 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
       link: `/solicitacoes?d=${e.solicitacao_id}`, compacto: !midias.length && !(ini && s.obs),
     });
   }
+  for (const x of livres ?? []) {
+    posts.push({
+      chave: "p" + x.id, autorId: x.user_id, em: x.em, obra: x.obra_id ?? "", obraNome: x.obra_id ? nomeObra.get(x.obra_id) ?? x.obra_id : "Propagar (geral)",
+      autor: nomePes.get(x.user_id) ?? "", titulo: "", texto: x.texto || undefined,
+      midias: ((x.midias ?? []) as { path: string; tipo: string }[]).map((m) => ({ tipo: m.tipo, url: url.get(m.path) ?? "" })).filter((m) => m.url),
+    });
+  }
   // Conclusões agrupadas por obra, dia e pessoa
   const grupos = new Map<string, { obra: string; em: string; por: string; porId: string; lista: string[] }>();
   for (const c of concl ?? []) {
@@ -119,7 +131,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
 
   posts.sort((a, b) => (a.em < b.em ? 1 : -1));
   const pagina = posts.slice(0, POR_PAGINA);
-  const proximo = posts.length > POR_PAGINA || (rdos ?? []).length === POR_PAGINA || (evs ?? []).length === POR_PAGINA * 2 ? pagina[pagina.length - 1]?.em : undefined;
+  const proximo = posts.length > POR_PAGINA || (livres ?? []).length === POR_PAGINA || (rdos ?? []).length === POR_PAGINA || (evs ?? []).length === POR_PAGINA * 2 ? pagina[pagina.length - 1]?.em : undefined;
   const chaves = pagina.filter((p) => !p.compacto).map((p) => p.chave);
   const { data: { user } } = await sb.auth.getUser();
   const [{ data: curt }, { data: coms }] = chaves.length
@@ -134,8 +146,11 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   let diaAtual = "";
   return (
     <main className="wrap" style={{ maxWidth: 560 }}>
-      <Link href="/" className="meta">‹ Obras</Link>
-      <h2 style={{ marginBottom: 4 }}>Feed das obras</h2>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <h2 style={{ marginBottom: 4, flex: 1 }}>Feed</h2>
+        <Link href={"/feed/novo" + (obra ? "?obra=" + obra : "")} className="card acc" style={{ margin: 0, padding: "8px 14px", fontWeight: 700, color: "#000" }}>+ Postar</Link>
+      </div>
+      <Notificacoes />
       <form action="/feed" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
         <select name="obra" defaultValue={obra ?? ""} aria-label="Filtrar por obra" style={{ flex: 2 }}>
           <option value="">Todas as obras</option>
@@ -160,7 +175,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                 <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 14px" }}>
                   <Avatar nome={p.autor} url={p.autorId ? fotoDe.get(p.autorId) : undefined} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <Link href={q({ obra: p.obra })} style={{ fontWeight: 700, textDecoration: "none" }}>{p.obraNome}</Link>
+                    {p.obra ? <Link href={q({ obra: p.obra })} style={{ fontWeight: 700, textDecoration: "none" }}>{p.obraNome}</Link> : <b>{p.obraNome}</b>}
                     <div className="meta">{p.autor} · {hora(p.em)}</div>
                   </div>
                   {p.selo && <span className="meta" style={{ fontSize: 12, border: "1px solid var(--line)", borderRadius: 999, padding: "2px 8px", color: p.selo === "Aprovado" ? "var(--ok)" : undefined }}>{p.selo}</span>}
@@ -175,7 +190,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                 )}
                 <div style={{ padding: "10px 14px 14px" }}>
                   {p.midias.length > 1 && <div className="meta" style={{ fontSize: 12, marginBottom: 4 }}>{p.midias.length} fotos/vídeos · arraste para o lado</div>}
-                  <div style={{ fontWeight: 600 }}>{p.titulo}</div>
+                  {p.titulo && <div style={{ fontWeight: 600 }}>{p.titulo}</div>}
                   {p.texto && <p style={{ margin: "4px 0 0", whiteSpace: "pre-wrap" }}>{p.texto}</p>}
                   {p.lista?.map((l, k) => <div key={k} className="meta" style={{ marginTop: 4 }}>{l}</div>)}
                   {p.link && <Link href={p.link} className="meta" style={{ display: "inline-block", marginTop: 6 }}>Abrir</Link>}

@@ -14,7 +14,6 @@ export default async function Pagina() {
   const url = new Map(paths.map((p, k) => [p, signed[k]?.signedUrl ?? ""]));
   return (
     <main className="wrap">
-      <Link href="/" className="meta">‹ Obras</Link>
       <h2>Estoque do galpão</h2>
       <Estoque mats={(mats ?? []).map((m) => ({ id: m.id, nome: m.nome, un: m.un, saldo: Number(m.saldo), local: m.local ?? "", foto: m.foto_path ? url.get(m.foto_path) ?? "" : "" }))}
         edita={["diretor", "logistica"].includes(eu?.perfil ?? "")} />

@@ -63,7 +63,7 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
 
   return (
     <main className="wrap">
-      <Link href="/" className="meta">‹ Obras</Link>
+      <Link href="/obras" className="meta">‹ Obras</Link>
       <h2 style={{ marginBottom: 0 }}>{o.nome}</h2>
       <p className="meta" style={{ marginTop: 4 }}>{o.apto ? `${o.apto} · ` : ""}{o.endereco}</p>
       <div className="card">

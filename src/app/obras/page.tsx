@@ -1,0 +1,39 @@
+import Link from "next/link";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import { brl } from "@/lib/tipos";
+
+export const dynamic = "force-dynamic";
+
+export default async function Inicio() {
+  const sb = await criarClienteServidor();
+  const { data: obras } = await sb.from("obras").select("id,numero,nome,cliente,apto,endereco,responsavel_nome,contrato_assinado,status")
+    .eq("status", "andamento").order("numero", { ascending: false });
+  const { data: eu } = await sb.from("profiles").select("perfil").eq("id", (await sb.auth.getUser()).data.user?.id ?? "").single();
+  const diretor = eu?.perfil === "diretor";
+  const avancos = await Promise.all((obras ?? []).map((o) => sb.rpc("avanco_obra", { o: o.id }).single<{ pct: number; executado: number | null; total: number | null }>()));
+
+  return (
+    <main className="wrap">
+      <h2>Obras em andamento</h2>
+      {(obras ?? []).map((o, k) => {
+        const a = avancos[k].data;
+        const pct = Number(a?.pct ?? 0);
+        return (
+          <Link key={o.id} href={`/obras/${o.id}`} className="card obra">
+            <div style={{ flex: 1 }}>
+              <h3>{o.nome}</h3>
+              <div className="meta">
+                {o.cliente}
+                {o.responsavel_nome ? ` · Resp.: ${o.responsavel_nome}` : ""}
+                {diretor && a ? ` · ${brl(a.executado)} de ${brl(a.total)}` : ""}
+                {diretor && !o.contrato_assinado ? <b className="ruim"> · falta contrato assinado</b> : null}
+              </div>
+              <div className="bar"><i style={{ width: `${pct}%` }} /></div>
+            </div>
+            <div className="pct">{Math.round(pct)}%</div>
+          </Link>
+        );
+      })}
+    </main>
+  );
+}

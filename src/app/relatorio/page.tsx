@@ -17,7 +17,6 @@ export default async function Relatorio() {
 
   return (
     <main className="wrap">
-      <Link href="/" className="meta">‹ Obras</Link>
       <h2>Relatório de obra</h2>
       {!podeCriar ? (
         <p className="meta">Seu perfil não faz relatório de obra.</p>
