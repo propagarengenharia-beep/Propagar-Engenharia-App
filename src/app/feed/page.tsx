@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { TIPO_NOME, stNome } from "@/lib/solic";
+import Interacao from "./Interacao";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 // Junta RDOs enviados/aprovados, movimentos das solicitações e atividades concluídas.
 type Midia = { tipo: string; url: string };
 type Post = {
-  chave: string; em: string; obra: string; obraNome: string; autor: string; titulo: string;
+  chave: string; autorId: string | null; em: string; obra: string; obraNome: string; autor: string; titulo: string;
   texto?: string; lista?: string[]; midias: Midia[]; link?: string; selo?: string; compacto?: boolean;
 };
 
@@ -68,7 +69,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
     const at = (rat ?? []).filter((x) => x.rdo_id === r.id).map((x) => (Array.isArray(x.atividades) ? x.atividades[0] : x.atividades) as { descricao: string } | null).filter(Boolean).map((a) => a!.descricao);
     const cl = r.clima as { manha?: string; tarde?: string } | null;
     posts.push({
-      chave: "r" + r.id, em: r.enviado_em!, obra: r.obra_id, obraNome: nomeObra.get(r.obra_id) ?? r.obra_id,
+      chave: "r" + r.id, autorId: r.enviado_por ?? r.criado_por, em: r.enviado_em!, obra: r.obra_id, obraNome: nomeObra.get(r.obra_id) ?? r.obra_id,
       autor: nomePes.get(r.enviado_por ?? r.criado_por) ?? "", titulo: `Relatório do dia ${new Date(r.data + "T12:00:00").toLocaleDateString("pt-BR")}`,
       texto: r.ocorrencias || undefined,
       lista: [
@@ -89,28 +90,37 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
     if (ini) for (const a of s.anexos ?? []) if (url.get(a.path)) midias.push({ tipo: a.tipo, url: url.get(a.path)! });
     const rotulo = e.status === "urgente" ? "Marcado como urgente" : stNome({ tipo: s.tipo, status: e.status });
     posts.push({
-      chave: "e" + e.id, em: e.em, obra: s.obra_id, obraNome: nomeObra.get(s.obra_id) ?? s.obra_id, autor: nomePes.get(e.por) ?? "",
+      chave: "e" + e.id, autorId: e.por, em: e.em, obra: s.obra_id, obraNome: nomeObra.get(s.obra_id) ?? s.obra_id, autor: nomePes.get(e.por) ?? "",
       titulo: `${TIPO_NOME[s.tipo]} nº ${s.num}: ${rotulo}`, texto: ini && s.obs ? s.obs : undefined, midias,
       link: `/solicitacoes?d=${e.solicitacao_id}`, compacto: !midias.length && !(ini && s.obs),
     });
   }
   // Conclusões agrupadas por obra, dia e pessoa
-  const grupos = new Map<string, { obra: string; em: string; por: string; lista: string[] }>();
+  const grupos = new Map<string, { obra: string; em: string; por: string; porId: string; lista: string[] }>();
   for (const c of concl ?? []) {
     const k = `${c.obra_id}|${c.em}|${c.por}`;
     const a = (Array.isArray(c.atividades) ? c.atividades[0] : c.atividades) as { descricao: string } | null;
-    if (!grupos.has(k)) grupos.set(k, { obra: c.obra_id, em: c.em, por: c.por_nome || nomePes.get(c.por) || "", lista: [] });
+    if (!grupos.has(k)) grupos.set(k, { obra: c.obra_id, em: c.em, por: c.por_nome || nomePes.get(c.por) || "", porId: c.por, lista: [] });
     if (a) grupos.get(k)!.lista.push(a.descricao);
   }
   for (const [k, g] of grupos) {
     const em = new Date(g.em + "T20:00:00-03:00").toISOString(); // sem hora exata: fim do dia
     if (em >= antes) continue;
-    posts.push({ chave: "c" + k, em, obra: g.obra, obraNome: nomeObra.get(g.obra) ?? g.obra, autor: g.por, titulo: `Deu ok em ${g.lista.length} atividade${g.lista.length > 1 ? "s" : ""}`, lista: g.lista, midias: [], link: `/obras/${g.obra}?aba=itens` });
+    posts.push({ chave: "c" + k, autorId: g.porId, em, obra: g.obra, obraNome: nomeObra.get(g.obra) ?? g.obra, autor: g.por, titulo: `Deu ok em ${g.lista.length} atividade${g.lista.length > 1 ? "s" : ""}`, lista: g.lista, midias: [], link: `/obras/${g.obra}?aba=itens` });
   }
 
   posts.sort((a, b) => (a.em < b.em ? 1 : -1));
   const pagina = posts.slice(0, POR_PAGINA);
   const proximo = posts.length > POR_PAGINA || (rdos ?? []).length === POR_PAGINA || (evs ?? []).length === POR_PAGINA * 2 ? pagina[pagina.length - 1]?.em : undefined;
+  const chaves = pagina.filter((p) => !p.compacto).map((p) => p.chave);
+  const { data: { user } } = await sb.auth.getUser();
+  const [{ data: curt }, { data: coms }] = chaves.length
+    ? await Promise.all([
+        sb.from("feed_curtidas").select("post,user_id").in("post", chaves),
+        sb.from("feed_comentarios").select("id,post,texto,user_id,em").in("post", chaves).order("em"),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const eu = nomePes.get(user?.id ?? "") ?? "";
   const q = (p: Record<string, string | undefined>) => "/feed?" + new URLSearchParams(Object.entries({ obra, ...p }).filter(([, v]) => v) as [string, string][]).toString();
 
   let diaAtual = "";
@@ -138,7 +148,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                 <b style={{ color: "var(--ink)" }}>{p.obraNome}</b> · {p.titulo} · {p.autor} · {hora(p.em)}
               </Link>
             ) : (
-              <article className="card" style={{ padding: 0, overflow: "hidden" }}>
+              <article id={"p-" + p.chave} className="card" style={{ padding: 0, overflow: "hidden", scrollMarginTop: 70 }}>
                 <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 14px" }}>
                   <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 19, background: "var(--acc)", color: "#000", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{(p.autor || "?").slice(0, 1).toUpperCase()}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -161,6 +171,11 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                   {p.texto && <p style={{ margin: "4px 0 0", whiteSpace: "pre-wrap" }}>{p.texto}</p>}
                   {p.lista?.map((l, k) => <div key={k} className="meta" style={{ marginTop: 4 }}>{l}</div>)}
                   {p.link && <Link href={p.link} className="meta" style={{ display: "inline-block", marginTop: 6 }}>Abrir</Link>}
+                  <Interacao post={p.chave} obra={p.obra} autorPost={p.autorId} eu={eu}
+                    curtidas={(curt ?? []).filter((c) => c.post === p.chave).length}
+                    curti={(curt ?? []).some((c) => c.post === p.chave && c.user_id === user?.id)}
+                    quem={(curt ?? []).filter((c) => c.post === p.chave).map((c) => (nomePes.get(c.user_id) ?? "").split(" ")[0]).filter(Boolean)}
+                    comentarios={(coms ?? []).filter((c) => c.post === p.chave).map((c) => ({ id: c.id, texto: c.texto, autor: (nomePes.get(c.user_id) ?? "").split(" ")[0], meu: c.user_id === user?.id, em: c.em }))} />
                 </div>
               </article>
             )}
