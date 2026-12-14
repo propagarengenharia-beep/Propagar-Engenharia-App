@@ -26,7 +26,7 @@ export default function Abas() {
     if (!eu || ["cliente", "arquiteta"].includes(eu.perfil)) return;
     const sb = criarClienteNavegador();
     const aprova = eu.perfil === "diretor" || eu.perfil === "engenheiro";
-    const rua = ["logistica", "motorista", "diretor"].includes(eu.perfil);
+    const rua = ["logistica", "motorista", "diretor"].includes(eu.perfil) || !!eu.logistica;
     Promise.all([
       aprova ? sb.from("rdos").select("id", { count: "exact", head: true }).eq("status", "enviado") : Promise.resolve({ count: 0 }),
       rua ? sb.from("solicitacoes").select("id", { count: "exact", head: true }).not("status", "in", "(entregue,concluido)")

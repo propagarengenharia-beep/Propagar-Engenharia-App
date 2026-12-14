@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { PERFIL_NOME, type Perfil, emailParaLogin } from "@/lib/tipos";
 
-type U = { id: string; nome: string; email: string; perfil: Perfil; todas_obras: boolean; ativo: boolean; cargo: string | null };
+type U = { id: string; nome: string; email: string; perfil: Perfil; todas_obras: boolean; ativo: boolean; cargo: string | null; logistica: boolean };
 const PERFIS = Object.keys(PERFIL_NOME) as Perfil[];
 // "Financeiro" = mesmo acesso da diretoria, só muda o nome que aparece
 type Escolha = Perfil | "financeiro";
@@ -54,6 +54,10 @@ export default function Usuarios({ lista }: { lista: U[] }) {
     const r = await sb.rpc("definir_cargo", { usuario: u.id, cargo: c });
     if (r.error) setErro(r.error.message); else router.refresh();
   }
+  async function logistica(u: U) {
+    const r = await sb.rpc("definir_logistica", { usuario: u.id, ligado: !u.logistica });
+    if (r.error) setErro(r.error.message); else router.refresh();
+  }
   async function senha(u: U) {
     const r = await sb.rpc("trocar_senha", { usuario: u.id, senha: nova[u.id] ?? "" });
     if (r.error) return setErro(r.error.message);
@@ -88,12 +92,13 @@ export default function Usuarios({ lista }: { lista: U[] }) {
       {lista.map((u) => (
         <div key={u.id} className="card">
           <b>{u.nome}</b>{!u.ativo && <span className="ruim"> · desativado</span>}
-          <div className="meta">Login: {emailParaLogin(u.email)} · {u.cargo || PERFIL_NOME[u.perfil]}{u.todas_obras ? " · todas as obras" : ""}</div>
+          <div className="meta">Login: {emailParaLogin(u.email)} · {u.cargo || PERFIL_NOME[u.perfil]}{u.todas_obras ? " · todas as obras" : ""}{u.logistica && u.perfil !== "logistica" ? " · também logística" : ""}</div>
           <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
             <select aria-label={`Perfil de ${u.nome}`} value={escolhaDe(u)} onChange={(e) => mudarPerfil(u, e.target.value as Escolha)} style={{ flex: "1 1 160px" }}>
               {OPCOES}
             </select>
             <button onClick={() => atualizar(u, { todas_obras: !u.todas_obras })}>{u.todas_obras ? "Só obras dele" : "Todas as obras"}</button>
+            {u.perfil !== "logistica" && u.perfil !== "diretor" && <button onClick={() => logistica(u)}>{u.logistica ? "Tirar logística" : "Também logística"}</button>}
             <button onClick={() => atualizar(u, { ativo: !u.ativo })}>{u.ativo ? "Desativar" : "Ativar"}</button>
           </div>
           <input aria-label={`Cargo de ${u.nome}`} placeholder="Cargo que aparece (opcional, ex.: Engenheira)" defaultValue={u.cargo ?? ""} onBlur={(e) => cargo(u, e.target.value)} style={{ marginTop: 8 }} />

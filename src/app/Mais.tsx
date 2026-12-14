@@ -34,7 +34,7 @@ export default function Mais({ aberto, setAberto }: { aberto: boolean; setAberto
     { href: "/solicitacoes/nova?tipo=retirada", rot: "Retirar material", sub: "Sobra ou devolução da obra", ic: "retirar" },
     { href: "/solicitacoes/nova?tipo=organizacao", rot: "Organizar obra", sub: "Com foto e vídeo", ic: "organizar" },
     { href: "/feed/novo", rot: "Postar no feed", sub: "Foto e recado para a equipe", ic: "post" },
-    ...(p === "logistica" || p === "diretor" ? [{ href: "/estoque", rot: "Estoque", sub: "Entrada, saída e foto", ic: "estoque" } as Acao] : []),
+    ...(p === "logistica" || p === "diretor" || eu.logistica ? [{ href: "/estoque", rot: "Estoque", sub: "Entrada, saída e foto", ic: "estoque" } as Acao] : []),
     ...(p === "diretor" ? [
       { href: "/reuniao", rot: "Nota para reunião", sub: "Pauta de quinta", ic: "reuniao" },
       { href: "/obras/nova", rot: "Nova obra", sub: "Cadastrar contrato", ic: "obra" },

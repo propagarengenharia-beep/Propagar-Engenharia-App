@@ -10,7 +10,7 @@ export default async function Pagina() {
   const { data: { user } } = await sb.auth.getUser();
   const { data: eu } = await sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single();
   if (eu?.perfil !== "diretor") redirect("/");
-  const { data: lista } = await sb.from("profiles").select("id,nome,email,perfil,todas_obras,ativo,cargo").order("nome");
+  const { data: lista } = await sb.from("profiles").select("id,nome,email,perfil,todas_obras,ativo,cargo,logistica").order("nome");
   return (
     <main className="wrap">
       <Link href="/perfil" className="meta">‹ Perfil</Link>

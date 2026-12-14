@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function Perfil() {
   const sb = await criarClienteServidor();
   const { data: { user } } = await sb.auth.getUser();
-  const { data: eu } = await sb.from("profiles").select("id,nome,perfil,foto").eq("id", user?.id ?? "").single();
+  const { data: eu } = await sb.from("profiles").select("id,nome,perfil,foto,logistica").eq("id", user?.id ?? "").single();
   const url = eu ? (await urlsDeFoto(sb, [eu])).get(eu.id) : undefined;
   return (
     <main className="wrap">
@@ -19,7 +19,7 @@ export default async function Perfil() {
       <p className="meta" style={{ marginTop: -8 }}>Login: {(user?.email ?? "").replace(/@propagar\.app$/, "")}</p>
       <MinhaFoto id={eu?.id ?? ""} nome={eu?.nome ?? ""} url={url} />
       <Notificacoes />
-      {(eu?.perfil === "diretor" || eu?.perfil === "logistica") && (
+      {(eu?.perfil === "diretor" || eu?.perfil === "logistica" || eu?.logistica) && (
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
           <h3 style={{ margin: 0, padding: "14px 16px 6px" }}>{eu?.perfil === "diretor" ? "Gestão" : "Logística"}</h3>
           {(eu?.perfil === "diretor"
