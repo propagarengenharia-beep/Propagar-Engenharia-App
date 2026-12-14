@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { TIPO_NOME, stNome } from "@/lib/solic";
 import Interacao from "./Interacao";
@@ -21,6 +22,10 @@ const diaKey = (iso: string) => new Date(new Date(iso).getTime() - 3 * 3600e3).t
 export default async function Feed({ searchParams }: { searchParams: Promise<{ obra?: string; antes?: string; dia?: string }> }) {
   const { obra, antes: antesQ, dia } = await searchParams;
   const sb = await criarClienteServidor();
+  // Feed é interno: cliente e arquiteta parceira não veem
+  const { data: { user: quem } } = await sb.auth.getUser();
+  const { data: perf } = await sb.from("profiles").select("perfil").eq("id", quem?.id ?? "").single();
+  if (!perf || perf.perfil === "cliente" || perf.perfil === "arquiteta") redirect("/");
   // "dia" pula direto para aquele dia (fim do dia em Brasília)
   const antes = dia ? new Date(new Date(dia + "T00:00:00-03:00").getTime() + 86400e3).toISOString() : antesQ || new Date(Date.now() + 60e3).toISOString();
 

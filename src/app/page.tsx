@@ -34,7 +34,7 @@ export default async function Inicio() {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
         <Link href="/relatorio" className="card acc" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700, color: "#000" }}>Relatório de obra</Link>
         <Link href="/solicitacoes" className="card acc" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700, color: "#000" }}>Solicitações</Link>
-        <Link href="/feed" className="card" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700 }}>Feed</Link>
+        {eu?.perfil !== "cliente" && eu?.perfil !== "arquiteta" && <Link href="/feed" className="card" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700 }}>Feed</Link>}
         <Link href="/estoque" className="card" style={{ flex: 1, margin: 0, textAlign: "center", fontWeight: 700 }}>Estoque</Link>
       </div>
       {(obras ?? []).map((o, k) => {
