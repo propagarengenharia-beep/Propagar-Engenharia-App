@@ -3,6 +3,7 @@ import "./globals.css";
 import { VERSAO } from "@/lib/versao";
 import Abas from "./Abas";
 import FilaEnvio from "./FilaEnvio";
+import Rastreador from "./Rastreador";
 
 export const metadata: Metadata = {
   title: "PROPAGAR APP",
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </span>
         </header>
         <FilaEnvio />
+        <Rastreador />
         </div>
         {children}
         <Abas />

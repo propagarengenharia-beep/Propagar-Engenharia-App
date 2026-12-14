@@ -21,17 +21,20 @@ export default async function Inicio() {
     sb.from("solicitacoes").select("id,num,tipo,obra_id,precisa_ate,status").not("status", "in", "(entregue,concluido)").lt("precisa_ate", hoje).order("precisa_ate"),
     sb.from("rdos").select("obra_id,data").neq("status", "rascunho").gte("data", new Date(Date.now() - 60 * 86400e3).toISOString().slice(0, 10)).order("data", { ascending: false }),
   ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  // Obra 00 = Assistência técnica: não conta como obra em andamento e não tem % nem contrato
+  const assist = (obras ?? []).filter((o) => o.numero === 0);
+  const proj = (obras ?? []).filter((o) => o.numero !== 0);
   const nomeObra = new Map((obras ?? []).map((o) => [o.id, o.nome]));
   const ultimoRdo = new Map<string, string>();
   for (const r of ultimos ?? []) if (!ultimoRdo.has(r.obra_id)) ultimoRdo.set(r.obra_id, r.data);
   const dias = (d?: string) => (d ? Math.round((Date.parse(hoje) - Date.parse(d)) / 86400e3) : null);
   const paraAprovar = aprova ? (rdosAbertos ?? []).filter((r) => r.status === "enviado") : [];
   const meusRascunhos = (rdosAbertos ?? []).filter((r) => r.status === "rascunho" && r.criado_por === uid);
-  const semRdo = aprova ? (obras ?? []).map((o) => ({ o, d: dias(ultimoRdo.get(o.id)) })).filter((x) => x.d === null || x.d >= 3).sort((a, b) => (b.d ?? 999) - (a.d ?? 999)) : [];
+  const semRdo = aprova ? proj.map((o) => ({ o, d: dias(ultimoRdo.get(o.id)) })).filter((x) => x.d === null || x.d >= 3).sort((a, b) => (b.d ?? 999) - (a.d ?? 999)) : [];
   const dBR = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
   const tarefas = paraAprovar.length + meusRascunhos.length + (atrasados ?? []).length + semRdo.length;
   const diretor = eu?.perfil === "diretor";
-  const avancos = await Promise.all((obras ?? []).map((o) => !vePct ? Promise.resolve({ data: null }) : sb.rpc("avanco_obra", { o: o.id }).single<{ pct: number; executado: number | null; total: number | null }>()));
+  const avancos = await Promise.all(proj.map((o) => !vePct ? Promise.resolve({ data: null }) : sb.rpc("avanco_obra", { o: o.id }).single<{ pct: number; executado: number | null; total: number | null }>()));
 
   return (
     <main className="wrap">
@@ -58,8 +61,8 @@ export default async function Inicio() {
           </>}
         </div>
       )}
-      <h2>Obras em andamento <span style={{ background: "#EBBE12", color: "#000", borderRadius: 999, padding: "1px 10px", fontSize: 16, verticalAlign: "middle" }}>{(obras ?? []).length}</span></h2>
-      {(obras ?? []).map((o, k) => {
+      <h2>Obras em andamento <span style={{ background: "#EBBE12", color: "#000", borderRadius: 999, padding: "1px 10px", fontSize: 16, verticalAlign: "middle" }}>{proj.length}</span></h2>
+      {proj.map((o, k) => {
         const a = avancos[k].data;
         const pct = Number(a?.pct ?? 0);
         return (
@@ -79,6 +82,14 @@ export default async function Inicio() {
           </Link>
         );
       })}
+      {assist.map((o) => (
+        <Link key={o.id} href={`/obras/${o.id}`} className="card obra" style={{ borderLeft: "5px solid var(--acc)" }}>
+          <div style={{ flex: 1 }}>
+            <h3>{o.nome}</h3>
+            <div className="meta">Relatórios e pedidos de assistência técnica{o.responsavel_nome ? ` · Resp.: ${o.responsavel_nome}` : ""}</div>
+          </div>
+        </Link>
+      ))}
     </main>
   );
 }
