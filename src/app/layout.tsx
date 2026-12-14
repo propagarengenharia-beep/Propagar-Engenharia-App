@@ -31,10 +31,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             TESTE · rev. {VERSAO.rev} · {VERSAO.data.slice(0, 5)}
           </span>
         </header>
-        <Abas />
         <FilaEnvio />
         </div>
         {children}
+        <Abas />
       </body>
     </html>
   );
