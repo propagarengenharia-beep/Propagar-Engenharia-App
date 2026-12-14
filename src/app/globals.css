@@ -10,3 +10,9 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 input,select,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:light-dark(#f4f6f7,#0e1a20);color:inherit}
 button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-weight:600;padding:0 16px;cursor:pointer}
 .pri{background:var(--brand);color:#fff;border-color:var(--brand)}.acc{background:var(--acc);color:#000;border-color:var(--acc)}
+.item-cab{display:flex;gap:10px;align-items:start;cursor:pointer;list-style:none}.item-cab::-webkit-details-marker{display:none}
+.ativ{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;padding:6px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-weight:400;text-align:left}
+.caixa{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--mute);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+.caixa.on{background:var(--ok);border-color:var(--ok)}.sec{width:100%;margin-top:8px}
+.aviso{background:light-dark(#fdecea,#3a1d1a);color:var(--bad);border-radius:10px;padding:10px 12px}
+.abas{display:flex;gap:6px;margin:12px 0}.abas a{flex:1;text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600}.abas a.on{background:var(--brand);color:#fff;border-color:var(--brand)}
