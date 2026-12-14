@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Dados de clientes e contratos: NUNCA versionar (o repositório pode ser público)
+/dados/
+/supabase/seed.sql

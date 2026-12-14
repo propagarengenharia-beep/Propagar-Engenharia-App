@@ -1,95 +1,39 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import { brl } from "@/lib/tipos";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Inicio() {
+  const sb = await criarClienteServidor();
+  const { data: obras } = await sb.from("obras").select("id,numero,nome,cliente,apto,endereco,responsavel_nome,contrato_assinado,status")
+    .eq("status", "andamento").order("numero", { ascending: false });
+  const { data: eu } = await sb.from("profiles").select("perfil").eq("id", (await sb.auth.getUser()).data.user?.id ?? "").single();
+  const diretor = eu?.perfil === "diretor";
+  const avancos = await Promise.all((obras ?? []).map((o) => sb.rpc("avanco_obra", { o: o.id }).single<{ pct: number; executado: number | null; total: number | null }>()));
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol>
-          <li>
-            Get started by editing <code>src/app/page.tsx</code>.
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
-
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.secondary}
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className={styles.footer}>
-        <a
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+    <main className="wrap">
+      <h2>Obras em andamento</h2>
+      {(obras ?? []).map((o, k) => {
+        const a = avancos[k].data;
+        const pct = Number(a?.pct ?? 0);
+        return (
+          <Link key={o.id} href={`/obras/${o.id}`} className="card obra">
+            <div style={{ flex: 1 }}>
+              <h3>{o.nome}</h3>
+              <div className="meta">
+                {o.cliente}
+                {o.responsavel_nome ? ` · Resp.: ${o.responsavel_nome}` : ""}
+                {diretor && a ? ` · ${brl(a.executado)} de ${brl(a.total)}` : ""}
+                {diretor && !o.contrato_assinado ? <b className="ruim"> · falta contrato assinado</b> : null}
+              </div>
+              <div className="bar"><i style={{ width: `${pct}%` }} /></div>
+            </div>
+            <div className="pct">{Math.round(pct)}%</div>
+          </Link>
+        );
+      })}
+    </main>
   );
 }

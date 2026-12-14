@@ -1,42 +1,12 @@
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
-}
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f7,#0e1a20);--card:light-dark(#fff,#16262e);--ink:light-dark(#12232b,#e8eef0);--mute:light-dark(#5b6b72,#93a5ac);--line:light-dark(#dde3e6,#263942);--brand:#333;--acc:#EBBE12;--ok:#2e9e5b;--bad:#d64933}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit}header.top{background:var(--brand);color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:5}
+header.top h1{font-size:20px;margin:0;flex:1}.wrap{max-width:760px;margin:0 auto;padding:16px}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;text-decoration:none}
+.obra{display:flex;gap:12px;align-items:center}.obra h3{margin:0 0 4px;font-size:17px}.pct{font:700 24px/1 system-ui}
+.meta{color:var(--mute);font-size:14px}.ruim{color:var(--bad)}.erro{color:var(--bad);font-weight:600}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:8px}.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:light-dark(#f4f6f7,#0e1a20);color:inherit}
+button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-weight:600;padding:0 16px;cursor:pointer}
+.pri{background:var(--brand);color:#fff;border-color:var(--brand)}.acc{background:var(--acc);color:#000;border-color:var(--acc)}

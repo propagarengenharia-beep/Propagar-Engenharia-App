@@ -1,36 +1,25 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PROPAGAR APP
 
-## Getting Started
+App da Propagar Engenharia para gestão de obras: RDO com fotos, avanço físico ponderado pelo contrato,
+solicitações (pedido de material, retirada, organização da obra), estoque do galpão e logística.
 
-First, run the development server:
+Protótipo navegável com todas as telas combinadas: ver o artifact "PROPAGAR APP".
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Stack
+- Next.js 15 (App Router) instalável como PWA
+- Supabase: banco Postgres, login, fotos (Storage) e regras de acesso por perfil (RLS)
+- Vercel para publicar
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Rodar localmente
+1. `cp .env.example .env.local` e preencher com a URL e a chave anon do Supabase.
+2. No Supabase (SQL Editor), rodar `supabase/migrations/0001_schema.sql`.
+3. Gerar e rodar a carga das obras: `python3 supabase/gerar_seed.py` (lê `dados/obras.json`, que fica fora do git) e rodar `supabase/seed.sql`.
+4. `npm install && npm run dev`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Regras de acesso
+- Valores em R$ e pesos do contrato: só **diretor** (tabela `valores`). Os demais veem só o % de avanço.
+- Só RDO **aprovado** conta no avanço. Só diretor ou engenheiro aprovam.
+- Solicitações mudam de etapa só pela função `avancar_solicitacao` (valida perfil, exige foto na entrega/retirada/organização, baixa ou entrada no estoque e linha do tempo).
+- Diretor, engenheiro marcam urgência (`marcar_urgente`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Teste das regras em Postgres local: `supabase/test/stub_supabase.sql`, schema, seed e `supabase/test/teste_rls.sql`.
