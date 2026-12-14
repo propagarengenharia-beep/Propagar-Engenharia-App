@@ -19,7 +19,11 @@ type Post = {
 
 const POR_PAGINA = 25;
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-const diaBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+const quando = (iso: string) => {
+  const d = diaKey(iso), hoje = diaKey(new Date().toISOString()), ontem = diaKey(new Date(Date.now() - 86400e3).toISOString());
+  const data = d === hoje ? "hoje" : d === ontem ? "ontem" : new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: d.slice(0, 4) === hoje.slice(0, 4) ? undefined : "2-digit" });
+  return `${data} às ${hora(iso)}`;
+};
 const diaKey = (iso: string) => new Date(new Date(iso).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
 
 export default async function Feed({ searchParams }: { searchParams: Promise<{ obra?: string; antes?: string; dia?: string }> }) {
@@ -143,13 +147,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   const eu = nomePes.get(user?.id ?? "") ?? "";
   const q = (p: Record<string, string | undefined>) => "/feed?" + new URLSearchParams(Object.entries({ obra, ...p }).filter(([, v]) => v) as [string, string][]).toString();
 
-  let diaAtual = "";
   return (
     <main className="wrap" style={{ maxWidth: 560 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <h2 style={{ marginBottom: 4, flex: 1 }}>Feed</h2>
-        <Link href={"/feed/novo" + (obra ? "?obra=" + obra : "")} className="card acc" style={{ margin: 0, padding: "8px 14px", fontWeight: 700, color: "#000" }}>+ Postar</Link>
-      </div>
       <Notificacoes />
       {(obra || dia) && (
         <p className="meta" style={{ margin: "0 0 10px" }}>
@@ -158,14 +157,11 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
       )}
       {!pagina.length && <p className="meta">Nada registrado {dia || antesQ ? "até esse dia" : "ainda"}. Os RDOs enviados, entregas e pedidos aparecem aqui.</p>}
       {pagina.map((p) => {
-        const d = diaKey(p.em);
-        const cab = d !== diaAtual ? (diaAtual = d, <h3 key={"d" + d} style={{ margin: "18px 0 8px", textTransform: "capitalize" }}>{diaBR(p.em)}</h3>) : null;
         return (
           <div key={p.chave}>
-            {cab}
             {p.compacto ? (
               <Link href={p.link ?? "#"} className="meta" style={{ display: "block", textDecoration: "none", padding: "6px 4px 10px", borderLeft: "3px solid var(--acc)", paddingLeft: 10, marginBottom: 8 }}>
-                <b style={{ color: "var(--ink)" }}>{p.obraNome}</b> · {p.titulo} · {p.autor} · {hora(p.em)}
+                <b style={{ color: "var(--ink)" }}>{p.obraNome}</b> · {p.titulo} · {p.autor} · {quando(p.em)}
               </Link>
             ) : (
               <article id={"p-" + p.chave} className="card" style={{ padding: 0, overflow: "hidden", scrollMarginTop: 70 }}>
@@ -173,7 +169,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                   <Avatar nome={p.autor} url={p.autorId ? fotoDe.get(p.autorId) : undefined} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     {p.obra ? <Link href={q({ obra: p.obra })} style={{ fontWeight: 700, textDecoration: "none" }}>{p.obraNome}</Link> : <b>{p.obraNome}</b>}
-                    <div className="meta">{p.autor} · {hora(p.em)}</div>
+                    <div className="meta">{p.autor} · {quando(p.em)}</div>
                   </div>
                   {p.selo && <span className="meta" style={{ fontSize: 12, border: "1px solid var(--line)", borderRadius: 999, padding: "2px 8px", color: p.selo === "Aprovado" ? "var(--ok)" : undefined }}>{p.selo}</span>}
                 </div>
