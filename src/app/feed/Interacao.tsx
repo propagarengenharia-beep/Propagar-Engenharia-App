@@ -3,6 +3,7 @@ import { useState } from "react";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { avisar } from "@/lib/avisar";
 import Avatar from "../Avatar";
+import Mic from "../solicitacoes/nova/Mic";
 
 type Com = { id: string; texto: string; autor: string; foto?: string; meu: boolean; em: string };
 
@@ -66,6 +67,7 @@ export default function Interacao({ post, obra, autorPost, curtidas, curti, quem
       {(abrir || coms.length > 0) && (
         <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
           <input aria-label="Escreva um comentário" value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") comentar(); }} placeholder="Comentar… (ex.: atenção ao prumo da parede)" style={{ flex: 1, minHeight: 42 }} />
+          <Mic valor={txt} mudar={setTxt} rotulo="Falar o comentário" icone />
           <button type="button" className="acc" onClick={comentar} disabled={!txt.trim()} style={{ minHeight: 42 }}>Enviar</button>
         </div>
       )}
