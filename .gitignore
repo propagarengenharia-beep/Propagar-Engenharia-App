@@ -43,3 +43,4 @@ next-env.d.ts
 # Dados de clientes e contratos: NUNCA versionar (o repositório pode ser público)
 /dados/
 /supabase/seed.sql
+/supabase/seed_compacto.sql
