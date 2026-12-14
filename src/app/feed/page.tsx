@@ -166,7 +166,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                 <b style={{ color: "var(--ink)" }}>{p.obraNome}</b> · {p.titulo} · {p.autor} · {quando(p.em)}
               </Link>
             ) : (
-              <article id={"p-" + p.chave} className="card" style={{ padding: 0, overflow: "hidden", scrollMarginTop: 140 }}>
+              <article id={"p-" + p.chave} className="card" style={{ padding: 0, overflow: "hidden", scrollMarginTop: 70 }}>
                 <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 14px" }}>
                   <Avatar nome={p.autor} url={p.autorId ? fotoDe.get(p.autorId) : undefined} />
                   <div style={{ flex: 1, minWidth: 0 }}>
