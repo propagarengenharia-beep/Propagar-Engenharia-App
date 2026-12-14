@@ -1,0 +1,82 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { criarClienteNavegador } from "@/lib/supabase/client";
+import { PERFIL_NOME, type Perfil, emailParaLogin } from "@/lib/tipos";
+
+type U = { id: string; nome: string; email: string; perfil: Perfil; todas_obras: boolean; ativo: boolean };
+const PERFIS = Object.keys(PERFIL_NOME) as Perfil[];
+
+export default function Usuarios({ lista }: { lista: U[] }) {
+  const sb = criarClienteNavegador();
+  const router = useRouter();
+  const [f, setF] = useState({ nome: "", login: "", senha: "", perfil: "engenheiro" as Perfil, todas: true, tel: "" });
+  const [msg, setMsg] = useState("");
+  const [erro, setErro] = useState("");
+  const [nova, setNova] = useState<Record<string, string>>({});
+
+  async function criar(e: React.FormEvent) {
+    e.preventDefault();
+    setErro(""); setMsg("");
+    const r = await sb.rpc("criar_usuario", { login: f.login, senha: f.senha, nome: f.nome, perfil: f.perfil, todas_obras: f.todas, tel: f.tel });
+    if (r.error) return setErro(r.error.message);
+    setMsg(`${f.nome} cadastrado. Login: ${f.login.trim().toLowerCase()}`);
+    setF({ ...f, nome: "", login: "", senha: "", tel: "" });
+    router.refresh();
+  }
+  async function atualizar(u: U, mud: Partial<U>) {
+    const v = { ...u, ...mud };
+    const r = await sb.rpc("atualizar_usuario", { usuario: u.id, perfil: v.perfil, todas_obras: v.todas_obras, ativo: v.ativo });
+    if (r.error) setErro(r.error.message); else router.refresh();
+  }
+  async function senha(u: U) {
+    const r = await sb.rpc("trocar_senha", { usuario: u.id, senha: nova[u.id] ?? "" });
+    if (r.error) return setErro(r.error.message);
+    setNova({ ...nova, [u.id]: "" });
+    setMsg(`Senha de ${u.nome} trocada.`);
+  }
+
+  return (
+    <>
+      <form className="card" onSubmit={criar}>
+        <h3 style={{ marginTop: 0 }}>Cadastrar pessoa</h3>
+        <label htmlFor="n">Nome</label>
+        <input id="n" required value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} />
+        <label htmlFor="l">Login (e-mail ou um nome, ex.: thaiane)</label>
+        <input id="l" required autoCapitalize="none" autoCorrect="off" value={f.login} onChange={(e) => setF({ ...f, login: e.target.value })} />
+        <label htmlFor="s">Senha (mínimo 6 caracteres)</label>
+        <input id="s" required minLength={6} autoComplete="new-password" value={f.senha} onChange={(e) => setF({ ...f, senha: e.target.value })} />
+        <label htmlFor="p">Perfil</label>
+        <select id="p" value={f.perfil} onChange={(e) => setF({ ...f, perfil: e.target.value as Perfil })}>
+          {PERFIS.map((p) => <option key={p} value={p}>{PERFIL_NOME[p]}</option>)}
+        </select>
+        <label htmlFor="t">Telefone (WhatsApp, opcional)</label>
+        <input id="t" inputMode="tel" value={f.tel} onChange={(e) => setF({ ...f, tel: e.target.value })} />
+        <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}>
+          <input type="checkbox" style={{ width: 22, minHeight: 22 }} checked={f.todas} onChange={(e) => setF({ ...f, todas: e.target.checked })} /> Vê todas as obras
+        </label>
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        {msg && <p className="meta" role="status">{msg}</p>}
+        <button className="pri" type="submit" style={{ width: "100%", marginTop: 10 }}>Cadastrar</button>
+      </form>
+
+      {lista.map((u) => (
+        <div key={u.id} className="card">
+          <b>{u.nome}</b>{!u.ativo && <span className="ruim"> · desativado</span>}
+          <div className="meta">Login: {emailParaLogin(u.email)} · {PERFIL_NOME[u.perfil]}{u.todas_obras ? " · todas as obras" : ""}</div>
+          <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+            <select aria-label={`Perfil de ${u.nome}`} value={u.perfil} onChange={(e) => atualizar(u, { perfil: e.target.value as Perfil })} style={{ flex: "1 1 160px" }}>
+              {PERFIS.map((p) => <option key={p} value={p}>{PERFIL_NOME[p]}</option>)}
+            </select>
+            <button onClick={() => atualizar(u, { todas_obras: !u.todas_obras })}>{u.todas_obras ? "Só obras dele" : "Todas as obras"}</button>
+            <button onClick={() => atualizar(u, { ativo: !u.ativo })}>{u.ativo ? "Desativar" : "Ativar"}</button>
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+            <input aria-label={`Nova senha de ${u.nome}`} placeholder="Nova senha" value={nova[u.id] ?? ""} onChange={(e) => setNova({ ...nova, [u.id]: e.target.value })} />
+            <button onClick={() => senha(u)}>Trocar</button>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}

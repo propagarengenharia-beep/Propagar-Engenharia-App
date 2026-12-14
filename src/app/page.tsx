@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { brl } from "@/lib/tipos";
+import Sair from "./Sair";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,11 @@ export default async function Inicio() {
 
   return (
     <main className="wrap">
-      <h2>Obras em andamento</h2>
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <h2 style={{ flex: 1 }}>Obras em andamento</h2>
+        {diretor && <Link href="/usuarios" className="card" style={{ margin: 0, padding: "10px 14px" }}>Usuários</Link>}
+        <Sair />
+      </div>
       {(obras ?? []).map((o, k) => {
         const a = avancos[k].data;
         const pct = Number(a?.pct ?? 0);
