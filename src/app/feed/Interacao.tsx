@@ -2,12 +2,13 @@
 import { useState } from "react";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { avisar } from "@/lib/avisar";
+import Avatar from "../Avatar";
 
-type Com = { id: string; texto: string; autor: string; meu: boolean; em: string };
+type Com = { id: string; texto: string; autor: string; foto?: string; meu: boolean; em: string };
 
 // Curtir e comentar um post do feed
-export default function Interacao({ post, obra, autorPost, curtidas, curti, quem, comentarios, eu }: {
-  post: string; obra: string; autorPost: string | null; curtidas: number; curti: boolean; quem: string[]; comentarios: Com[]; eu: string;
+export default function Interacao({ post, obra, autorPost, curtidas, curti, quem, comentarios, eu, meuFoto }: {
+  post: string; obra: string; autorPost: string | null; curtidas: number; curti: boolean; quem: string[]; comentarios: Com[]; eu: string; meuFoto?: string;
 }) {
   const sb = criarClienteNavegador();
   const [n, setN] = useState(curtidas);
@@ -28,7 +29,7 @@ export default function Interacao({ post, obra, autorPost, curtidas, curti, quem
     setErro("");
     const r = await sb.from("feed_comentarios").insert({ post, obra_id: obra || null, autor_post: autorPost, texto: t }).select("id,em").single();
     if (r.error) return setErro("Não enviou: " + r.error.message);
-    setComs([...coms, { id: r.data.id, texto: t, autor: eu, meu: true, em: r.data.em }]); setTxt(""); setTodos(true);
+    setComs([...coms, { id: r.data.id, texto: t, autor: eu.split(" ")[0], foto: meuFoto, meu: true, em: r.data.em }]); setTxt(""); setTodos(true);
     avisar("comentario", r.data.id);
   }
   async function apagar(c: Com) {
@@ -53,10 +54,13 @@ export default function Interacao({ post, obra, autorPost, curtidas, curti, quem
       {n > 0 && quem.length > 0 && <div className="meta" style={{ fontSize: 13 }}>Curtido por {quem.slice(0, 3).join(", ")}{n > 3 ? ` e mais ${n - 3}` : ""}</div>}
       {coms.length > 2 && !todos && <button type="button" className="meta" onClick={() => setTodos(true)} style={{ border: 0, background: "none", padding: 0, minHeight: 32 }}>Ver os {coms.length} comentários</button>}
       {vis.map((c) => (
-        <div key={c.id} style={{ fontSize: 15, marginTop: 4 }}>
+        <div key={c.id} style={{ fontSize: 15, marginTop: 6, display: "flex", gap: 8, alignItems: "flex-start" }}>
+          <Avatar nome={c.autor} url={c.foto} tam={26} />
+          <div style={{ flex: 1 }}>
           <b>{c.autor}</b> <span style={{ whiteSpace: "pre-wrap" }}>{c.texto}</span>
           <span className="meta" style={{ fontSize: 12 }}> · {hora(c.em)}</span>
           {c.meu && <button type="button" onClick={() => apagar(c)} className="meta" style={{ border: 0, background: "none", padding: "0 6px", minHeight: 28, fontSize: 12 }}>apagar</button>}
+          </div>
         </div>
       ))}
       {(abrir || coms.length > 0) && (

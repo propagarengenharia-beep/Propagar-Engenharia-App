@@ -46,6 +46,7 @@ export default async function Solicitacoes({ searchParams }: { searchParams: Pro
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <Link href="/" className="meta" style={{ flex: 1 }}>‹ Obras</Link>
         <Link href="/feed" className="card" style={{ margin: 0, padding: "8px 14px", fontWeight: 700 }}>Feed</Link>
+        <Link href="/perfil" className="card" style={{ margin: 0, padding: "8px 14px", fontWeight: 700 }}>Minha foto</Link>
       </div>
       <h2>Solicitações</h2>
       <Lista lista={lista} perfil={eu?.perfil ?? ""} ver={v === "feitos" ? "feitos" : "abertos"} destaque={d ?? ""} />

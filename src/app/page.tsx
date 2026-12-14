@@ -4,6 +4,8 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { brl } from "@/lib/tipos";
 import Sair from "./Sair";
 import Notificacoes from "./Notificacoes";
+import Avatar from "./Avatar";
+import { urlsDeFoto } from "@/lib/avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +13,7 @@ export default async function Inicio() {
   const sb = await criarClienteServidor();
   const { data: obras } = await sb.from("obras").select("id,numero,nome,cliente,apto,endereco,responsavel_nome,contrato_assinado,status")
     .eq("status", "andamento").order("numero", { ascending: false });
-  const { data: eu } = await sb.from("profiles").select("perfil").eq("id", (await sb.auth.getUser()).data.user?.id ?? "").single();
+  const { data: eu } = await sb.from("profiles").select("id,nome,perfil,foto").eq("id", (await sb.auth.getUser()).data.user?.id ?? "").single();
   const diretor = eu?.perfil === "diretor";
   if (eu?.perfil === "logistica" || eu?.perfil === "motorista") redirect("/solicitacoes");
   const avancos = await Promise.all((obras ?? []).map((o) => sb.rpc("avanco_obra", { o: o.id }).single<{ pct: number; executado: number | null; total: number | null }>()));
@@ -20,6 +22,7 @@ export default async function Inicio() {
     <main className="wrap">
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <h2 style={{ flex: 1 }}>Obras em andamento</h2>
+        <Link href="/perfil" aria-label="Meu perfil e foto" style={{ display: "flex" }}><Avatar nome={eu?.nome ?? ""} url={eu ? (await urlsDeFoto(sb, [eu])).get(eu.id) : undefined} tam={42} /></Link>
         <Sair />
       </div>
       <Notificacoes />

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { TIPO_NOME, stNome } from "@/lib/solic";
 import Interacao from "./Interacao";
+import Avatar from "../Avatar";
+import { urlsDeFoto } from "@/lib/avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +32,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   const antes = dia ? new Date(new Date(dia + "T00:00:00-03:00").getTime() + 86400e3).toISOString() : antesQ || new Date(Date.now() + 60e3).toISOString();
 
   const { data: obras } = await sb.from("obras").select("id,nome,status").order("numero", { ascending: false });
-  const { data: pessoas } = await sb.from("profiles").select("id,nome");
+  const { data: pessoas } = await sb.from("profiles").select("id,nome,foto");
+  const fotoDe = await urlsDeFoto(sb, pessoas ?? []);
   const nomeObra = new Map((obras ?? []).map((o) => [o.id, o.nome]));
   const nomePes = new Map((pessoas ?? []).map((p) => [p.id, p.nome]));
 
@@ -155,7 +158,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
             ) : (
               <article id={"p-" + p.chave} className="card" style={{ padding: 0, overflow: "hidden", scrollMarginTop: 70 }}>
                 <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 14px" }}>
-                  <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 19, background: "var(--acc)", color: "#000", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{(p.autor || "?").slice(0, 1).toUpperCase()}</span>
+                  <Avatar nome={p.autor} url={p.autorId ? fotoDe.get(p.autorId) : undefined} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <Link href={q({ obra: p.obra })} style={{ fontWeight: 700, textDecoration: "none" }}>{p.obraNome}</Link>
                     <div className="meta">{p.autor} · {hora(p.em)}</div>
@@ -180,7 +183,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                     curtidas={(curt ?? []).filter((c) => c.post === p.chave).length}
                     curti={(curt ?? []).some((c) => c.post === p.chave && c.user_id === user?.id)}
                     quem={(curt ?? []).filter((c) => c.post === p.chave).map((c) => (nomePes.get(c.user_id) ?? "").split(" ")[0]).filter(Boolean)}
-                    comentarios={(coms ?? []).filter((c) => c.post === p.chave).map((c) => ({ id: c.id, texto: c.texto, autor: (nomePes.get(c.user_id) ?? "").split(" ")[0], meu: c.user_id === user?.id, em: c.em }))} />
+                    meuFoto={fotoDe.get(user?.id ?? "")}
+                    comentarios={(coms ?? []).filter((c) => c.post === p.chave).map((c) => ({ id: c.id, texto: c.texto, autor: (nomePes.get(c.user_id) ?? "").split(" ")[0], foto: fotoDe.get(c.user_id), meu: c.user_id === user?.id, em: c.em }))} />
                 </div>
               </article>
             )}
