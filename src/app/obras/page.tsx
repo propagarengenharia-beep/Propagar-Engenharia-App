@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { brl } from "@/lib/tipos";
+import { hojeBR, TIPO_NOME } from "@/lib/solic";
 
 export const dynamic = "force-dynamic";
 
@@ -8,12 +9,54 @@ export default async function Inicio() {
   const sb = await criarClienteServidor();
   const { data: obras } = await sb.from("obras").select("id,numero,nome,cliente,apto,endereco,responsavel_nome,contrato_assinado,status")
     .eq("status", "andamento").order("numero", { ascending: false });
-  const { data: eu } = await sb.from("profiles").select("perfil").eq("id", (await sb.auth.getUser()).data.user?.id ?? "").single();
+  const uid = (await sb.auth.getUser()).data.user?.id ?? "";
+  const { data: eu } = await sb.from("profiles").select("perfil").eq("id", uid).single();
+  const aprova = eu?.perfil === "diretor" || eu?.perfil === "engenheiro";
+  const interno = !!eu && !["cliente", "arquiteta"].includes(eu.perfil);
+  const hoje = hojeBR();
+  // "Para fazer hoje": RDO para aprovar, meus rascunhos, pedidos atrasados e obras sem RDO
+  const [{ data: rdosAbertos }, { data: atrasados }, { data: ultimos }] = interno ? await Promise.all([
+    sb.from("rdos").select("id,obra_id,data,status,criado_por").in("status", ["rascunho", "enviado"]).order("data"),
+    sb.from("solicitacoes").select("id,num,tipo,obra_id,precisa_ate,status").not("status", "in", "(entregue,concluido)").lt("precisa_ate", hoje).order("precisa_ate"),
+    sb.from("rdos").select("obra_id,data").neq("status", "rascunho").gte("data", new Date(Date.now() - 60 * 86400e3).toISOString().slice(0, 10)).order("data", { ascending: false }),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  const nomeObra = new Map((obras ?? []).map((o) => [o.id, o.nome]));
+  const ultimoRdo = new Map<string, string>();
+  for (const r of ultimos ?? []) if (!ultimoRdo.has(r.obra_id)) ultimoRdo.set(r.obra_id, r.data);
+  const dias = (d?: string) => (d ? Math.round((Date.parse(hoje) - Date.parse(d)) / 86400e3) : null);
+  const paraAprovar = aprova ? (rdosAbertos ?? []).filter((r) => r.status === "enviado") : [];
+  const meusRascunhos = (rdosAbertos ?? []).filter((r) => r.status === "rascunho" && r.criado_por === uid);
+  const semRdo = aprova ? (obras ?? []).map((o) => ({ o, d: dias(ultimoRdo.get(o.id)) })).filter((x) => x.d === null || x.d >= 3).sort((a, b) => (b.d ?? 999) - (a.d ?? 999)) : [];
+  const dBR = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
+  const tarefas = paraAprovar.length + meusRascunhos.length + (atrasados ?? []).length + semRdo.length;
   const diretor = eu?.perfil === "diretor";
   const avancos = await Promise.all((obras ?? []).map((o) => sb.rpc("avanco_obra", { o: o.id }).single<{ pct: number; executado: number | null; total: number | null }>()));
 
   return (
     <main className="wrap">
+      {interno && tarefas > 0 && (
+        <div className="card" style={{ borderLeft: "5px solid var(--acc)" }}>
+          <h3 style={{ marginTop: 0 }}>Para fazer hoje</h3>
+          {paraAprovar.length > 0 && <>
+            <div className="meta" style={{ fontWeight: 700, marginTop: 4 }}>RDO esperando sua aprovação ({paraAprovar.length})</div>
+            {paraAprovar.map((r) => <Link key={r.id} href={`/rdo/${r.id}`} style={{ display: "block", padding: "8px 0", borderBottom: "1px solid var(--line)" }}>{nomeObra.get(r.obra_id) ?? r.obra_id} · {dBR(r.data)} <b style={{ float: "right" }}>Aprovar ›</b></Link>)}
+          </>}
+          {meusRascunhos.length > 0 && <>
+            <div className="meta" style={{ fontWeight: 700, marginTop: 10 }}>RDO começado e não enviado ({meusRascunhos.length})</div>
+            {meusRascunhos.map((r) => <Link key={r.id} href={`/rdo/${r.id}`} style={{ display: "block", padding: "8px 0", borderBottom: "1px solid var(--line)" }}>{nomeObra.get(r.obra_id) ?? r.obra_id} · {dBR(r.data)} <b style={{ float: "right" }}>Terminar ›</b></Link>)}
+          </>}
+          {(atrasados ?? []).length > 0 && <>
+            <div className="meta" style={{ fontWeight: 700, marginTop: 10, color: "var(--bad)" }}>Pedidos atrasados ({(atrasados ?? []).length})</div>
+            {(atrasados ?? []).map((x) => <Link key={x.id} href={`/solicitacoes?d=${x.id}`} style={{ display: "block", padding: "8px 0", borderBottom: "1px solid var(--line)" }}><span style={{ color: "var(--bad)" }}>●</span> {TIPO_NOME[x.tipo as keyof typeof TIPO_NOME]} nº {x.num} · {nomeObra.get(x.obra_id) ?? x.obra_id} <span className="meta">· era até {dBR(x.precisa_ate)}</span></Link>)}
+          </>}
+          {semRdo.length > 0 && <>
+            <div className="meta" style={{ fontWeight: 700, marginTop: 10 }}>Obras sem RDO há 3 dias ou mais ({semRdo.length})</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+              {semRdo.map(({ o, d }) => <Link key={o.id} href={`/obras/${o.id}`} className="meta" style={{ border: "1px solid var(--line)", borderRadius: 999, padding: "4px 10px", textDecoration: "none" }}>{o.nome.replace(/ · .*/, "")} · {d === null ? "sem RDO" : `${d} dias`}</Link>)}
+            </div>
+          </>}
+        </div>
+      )}
       <h2>Obras em andamento</h2>
       {(obras ?? []).map((o, k) => {
         const a = avancos[k].data;
@@ -25,6 +68,7 @@ export default async function Inicio() {
               <div className="meta">
                 {o.cliente}
                 {o.responsavel_nome ? ` · Resp.: ${o.responsavel_nome}` : ""}
+                {interno && ultimoRdo.has(o.id) ? ` · último RDO ${dias(ultimoRdo.get(o.id)) === 0 ? "hoje" : dias(ultimoRdo.get(o.id)) === 1 ? "ontem" : `há ${dias(ultimoRdo.get(o.id))} dias`}` : ""}
                 {diretor && a ? ` · ${brl(a.executado)} de ${brl(a.total)}` : ""}
                 {diretor && !o.contrato_assinado ? <b className="ruim"> · falta contrato assinado</b> : null}
               </div>
