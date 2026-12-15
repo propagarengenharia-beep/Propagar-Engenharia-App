@@ -28,7 +28,9 @@ export default function Mais({ aberto, setAberto }: { aberto: boolean; setAberto
   if (!eu || ["cliente", "arquiteta"].includes(eu.perfil) || rota.startsWith("/login") || rota.startsWith("/primeiro-acesso")) return null;
   const p = eu.perfil;
   const campo = ["diretor", "engenheiro", "encarregado"].includes(p);
-  const acoes: Acao[] = [
+  const acoes: Acao[] = p === "motorista" ? [
+    { href: "/feed/novo", rot: "Postar no feed", sub: "Foto e recado para a equipe", ic: "post", cor: "#EBBE12" },
+  ] : [
     ...(campo ? [{ href: "/relatorio", rot: "Relatório de obra", sub: "RDO de hoje com fotos", ic: "rdo", cor: "#EBBE12" } as Acao] : []),
     { href: "/solicitacoes/nova?tipo=material", rot: "Pedir material", sub: "Escreva ou fale a lista", ic: "material", cor: "#EBBE12" },
     { href: "/solicitacoes/nova?tipo=retirada", rot: "Retirar material", sub: "Lixo, entulho, ferramenta ou sobra", ic: "retirar" },
