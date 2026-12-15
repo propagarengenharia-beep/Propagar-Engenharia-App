@@ -11,7 +11,7 @@ export default async function Inicio() {
   const hoje = hojeBR();
   // Rapidez: obras, perfil e o "Para fazer hoje" (RDO para aprovar, meus rascunhos, pedidos atrasados, obras sem RDO) numa leva só
   const [{ data: obras }, { data: eu }, { data: rdosAb }, { data: atras }, { data: ults }] = await Promise.all([
-    sb.from("obras").select("id,numero,nome,cliente,apto,endereco,responsavel_nome,contrato_assinado,status")
+    sb.from("obras").select("id,numero,nome,cliente,apto,endereco,responsavel_nome,contrato_assinado,status,foto")
       .eq("status", "andamento").order("numero", { ascending: false }),
     sb.from("profiles").select("perfil").eq("id", uid).single(),
     sb.from("rdos").select("id,obra_id,data,status,criado_por").in("status", ["rascunho", "enviado"]).order("data"),
@@ -35,7 +35,13 @@ export default async function Inicio() {
   const dBR = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
   const tarefas = paraAprovar.length + meusRascunhos.length + (atrasados ?? []).length + semRdo.length;
   const diretor = eu?.perfil === "diretor";
-  const avancos = await Promise.all(proj.map((o) => !vePct ? Promise.resolve({ data: null }) : sb.rpc("avanco_obra", { o: o.id }).single<{ pct: number; executado: number | null; total: number | null }>()));
+  const comFoto = (obras ?? []).filter((o) => o.foto);
+  const [avancos, capas] = await Promise.all([
+    Promise.all(proj.map((o) => !vePct ? Promise.resolve({ data: null }) : sb.rpc("avanco_obra", { o: o.id }).single<{ pct: number; executado: number | null; total: number | null }>())),
+    comFoto.length ? sb.storage.from("fotos").createSignedUrls(comFoto.map((o) => o.foto as string), 3600) : Promise.resolve({ data: [] }),
+  ]);
+  const capa = new Map(comFoto.map((o, k) => [o.id, capas.data?.[k]?.signedUrl ?? ""]));
+  const Capa = ({ id }: { id: string }) => capa.get(id) ? <img src={capa.get(id)} alt="" style={{ width: 56, height: 56, objectFit: "cover", borderRadius: 10, flex: "0 0 auto", marginRight: 12 }} /> : null;
 
   return (
     <main className="wrap">
@@ -68,6 +74,7 @@ export default async function Inicio() {
         const pct = Number(a?.pct ?? 0);
         return (
           <Link key={o.id} href={`/obras/${o.id}`} className="card obra">
+            <Capa id={o.id} />
             <div style={{ flex: 1 }}>
               <h3>{o.nome}</h3>
               <div className="meta">
@@ -85,6 +92,7 @@ export default async function Inicio() {
       })}
       {assist.map((o) => (
         <Link key={o.id} href={`/obras/${o.id}`} className="card obra" style={{ borderLeft: "5px solid var(--acc)" }}>
+          <Capa id={o.id} />
           <div style={{ flex: 1 }}>
             <h3>{o.nome}</h3>
             <div className="meta">Relatórios e pedidos de assistência técnica{o.responsavel_nome ? ` · Resp.: ${o.responsavel_nome}` : ""}</div>

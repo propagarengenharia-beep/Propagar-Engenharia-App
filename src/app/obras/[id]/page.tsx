@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 import Checklist from "./Checklist";
+import CabecalhoObra from "./CabecalhoObra";
 import { veAvanco } from "@/lib/tipos";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,10 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
   const { data: o } = await sb.from("obras").select("*").eq("id", id).single();
   if (!o) notFound();
   const { data: { user } } = await usuarioAtual(sb);
-  const { data: eu } = await sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single();
+  const [{ data: eu }, { data: capa }] = await Promise.all([
+    sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single(),
+    o.foto ? sb.storage.from("fotos").createSignedUrl(o.foto, 3600) : Promise.resolve({ data: null }),
+  ]);
   const podeMarcar = eu?.perfil === "diretor" || eu?.perfil === "engenheiro";
   const assist = o.numero === 0; // obra 00 = Assistência técnica, sem contrato nem %
   const vePct = veAvanco(eu?.perfil) && !assist;
@@ -67,8 +71,8 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
   return (
     <main className="wrap">
       <Link href="/obras" className="meta">‹ Obras</Link>
-      <h2 style={{ marginBottom: 0 }}>{o.nome}</h2>
-      <p className="meta" style={{ marginTop: 4 }}>{o.apto ? `${o.apto} · ` : ""}{o.endereco}</p>
+      <CabecalhoObra obraId={id} nome={o.nome} sub={`${o.apto ? `${o.apto} · ` : ""}${o.endereco ?? ""}`} fotoUrl={capa?.signedUrl}
+        podeEditar={eu?.perfil === "diretor"} podeFoto={podeMarcar} />
       {vePct && <div className="card">
         <div className="meta">Avanço físico ponderado</div>
         <div style={{ font: "700 36px/1 system-ui" }}>{Number(a?.pct ?? 0).toLocaleString("pt-BR")}%</div>
