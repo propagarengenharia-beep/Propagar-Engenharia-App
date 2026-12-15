@@ -1,5 +1,4 @@
 import { rdoSt } from "@/lib/rdoStatus";
-import Link from "next/link";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +26,7 @@ export default async function Relatorio() {
             const r = (deHoje ?? []).find((x) => x.obra_id === o.id);
             const href = r ? `/rdo/${r.id}` : `/obras/${o.id}/novo-rdo`;
             return (
-              <Link key={o.id} href={href} prefetch={false} className="card obra">
+              <a key={o.id} href={href} className="card obra">
                 <div style={{ flex: 1 }}>
                   <h3>{o.nome}</h3>
                   <div className="meta">{[o.cliente, o.apto].filter(Boolean).join(" · ")}</div>
@@ -35,7 +34,7 @@ export default async function Relatorio() {
                 <div style={{ fontWeight: 700, textAlign: "right" }}>
                   {r ? <>Abrir de hoje<div className="meta">{rdoSt(r.status).nome}</div></> : "+ Novo RDO"}
                 </div>
-              </Link>
+              </a>
             );
           })}
         </>
