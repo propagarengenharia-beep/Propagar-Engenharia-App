@@ -29,4 +29,5 @@ export async function middleware(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icons|manifest.webmanifest).*)"] };
+// sw.js, ícones e manifesto ficam de fora: o navegador busca o service worker sem login e não aceita redirecionamento
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icons|manifest.webmanifest|sw.js|icone-|apple-touch-icon).*)"] };
