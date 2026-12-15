@@ -31,7 +31,7 @@ export default function Mais({ aberto, setAberto }: { aberto: boolean; setAberto
   const acoes: Acao[] = [
     ...(campo ? [{ href: "/relatorio", rot: "Relatório de obra", sub: "RDO de hoje com fotos", ic: "rdo", cor: "#EBBE12" } as Acao] : []),
     { href: "/solicitacoes/nova?tipo=material", rot: "Pedir material", sub: "Escreva ou fale a lista", ic: "material", cor: "#EBBE12" },
-    { href: "/solicitacoes/nova?tipo=retirada", rot: "Retirar material", sub: "Sobra ou devolução da obra", ic: "retirar" },
+    { href: "/solicitacoes/nova?tipo=retirada", rot: "Retirar material", sub: "Lixo, entulho, ferramenta ou sobra", ic: "retirar" },
     { href: "/solicitacoes/nova?tipo=organizacao", rot: "Organizar obra", sub: "Com foto e vídeo", ic: "organizar" },
     { href: "/feed/novo", rot: "Postar no feed", sub: "Foto e recado para a equipe", ic: "post" },
     ...(p === "logistica" || p === "diretor" || eu.logistica ? [{ href: "/estoque", rot: "Estoque", sub: "Entrada, saída e foto", ic: "estoque" } as Acao] : []),

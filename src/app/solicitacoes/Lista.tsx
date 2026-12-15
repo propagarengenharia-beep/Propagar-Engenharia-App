@@ -100,7 +100,7 @@ export default function Lista({ lista, perfil, ver, destaque, logistica = false 
     } else if (s.tipo === "retirada") {
       if (s.status === "solicitado" && logis) a.push(<div key="a" style={{ display: "flex", marginTop: 8 }}>{btn(s, "agendado", "Agendar retirada")}</div>);
       if (s.status === "agendado" && rua) a.push(<div key="b">{fotoBtn(s, "coletado", "Retirei: tirar foto")}</div>);
-      if (s.status === "coletado" && logis) a.push(<div key="c" style={{ display: "flex", marginTop: 8 }}>{btn(s, "concluido", "Guardado no galpão")}</div>);
+      if (s.status === "coletado" && logis) a.push(<div key="c" style={{ display: "flex", marginTop: 8 }}>{btn(s, "concluido", "Concluído (guardado ou descartado)")}</div>);
     } else {
       if (s.status === "solicitado" && logis) a.push(<div key="a" style={{ display: "flex", marginTop: 8 }}>{btn(s, "agendado", "Agendar")}</div>);
       if ((s.status === "solicitado" || s.status === "agendado") && perfil !== "cliente" && perfil !== "arquiteta") a.push(<div key="b">{fotoBtn(s, "concluido", "Organizado: tirar foto")}</div>);
