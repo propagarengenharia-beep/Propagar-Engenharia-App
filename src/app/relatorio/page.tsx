@@ -1,12 +1,12 @@
 import { rdoSt } from "@/lib/rdoStatus";
-import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 // Atalho da tela inicial: escolher a obra e já abrir o RDO de hoje.
 export default async function Relatorio() {
   const sb = await criarClienteServidor();
-  const uid = (await sb.auth.getUser()).data.user?.id ?? "";
+  const uid = (await usuarioAtual(sb)).data.user?.id ?? "";
   const { data: eu } = await sb.from("profiles").select("perfil").eq("id", uid).single();
   const podeCriar = ["diretor", "engenheiro", "encarregado"].includes(eu?.perfil ?? "");
   const { data: obras } = await sb.from("obras").select("id,nome,apto,cliente")

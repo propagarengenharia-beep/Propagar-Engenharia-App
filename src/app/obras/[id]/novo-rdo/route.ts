@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 import { enviarPush } from "@/lib/push";
 
 // Cria o rascunho do RDO de hoje (equipe copiada do último RDO) e abre o formulário.
@@ -9,7 +9,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); // horário de Brasília
   // Se eu já tenho um rascunho vazio desta obra hoje, abre ele em vez de criar outro
   // (evita RDOs em branco repetidos quando a página é recarregada ou o app volta do segundo plano).
-  const uid = (await sb.auth.getUser()).data.user?.id;
+  const uid = (await usuarioAtual(sb)).data.user?.id;
   const { data: meus } = await sb.from("rdos").select("id,rdo_fotos(id),rdo_atividades(atividade_id),rdo_notas(id)")
     .eq("obra_id", id).eq("data", hoje).eq("status", "rascunho").eq("criado_por", uid ?? "").order("criado_em", { ascending: false });
   const vazio = (meus ?? []).find((r) => !(r.rdo_notas ?? []).length && !(r.rdo_fotos ?? []).length && !(r.rdo_atividades ?? []).length);

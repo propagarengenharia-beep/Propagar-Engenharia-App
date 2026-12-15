@@ -5,6 +5,7 @@ import Abas from "./Abas";
 import FilaEnvio from "./FilaEnvio";
 import Rastreador from "./Rastreador";
 import PerfilTopo from "./PerfilTopo";
+import RegistrarSW from "./RegistrarSW";
 
 export const metadata: Metadata = {
   title: "PROPAGAR APP",
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </div>
         {children}
         <Abas />
+        <RegistrarSW />
       </body>
     </html>
   );

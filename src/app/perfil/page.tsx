@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 import { urlsDeFoto } from "@/lib/avatar";
 import MinhaFoto from "./MinhaFoto";
 import Senha from "./Senha";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Perfil() {
   const sb = await criarClienteServidor();
-  const { data: { user } } = await sb.auth.getUser();
+  const { data: { user } } = await usuarioAtual(sb);
   const { data: eu } = await sb.from("profiles").select("id,nome,perfil,foto,logistica").eq("id", user?.id ?? "").single();
   const url = eu ? (await urlsDeFoto(sb, [eu])).get(eu.id) : undefined;
   return (
