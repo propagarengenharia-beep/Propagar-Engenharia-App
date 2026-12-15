@@ -21,3 +21,11 @@ export async function criarClienteServidor() {
     },
   );
 }
+
+// Quem está logado, conferido pela assinatura do token no próprio servidor (getClaims),
+// sem ir ao servidor de login a cada tela. Mesmo formato do getUser para trocar sem mexer no resto.
+export async function usuarioAtual(sb: Awaited<ReturnType<typeof criarClienteServidor>>) {
+  const { data } = await sb.auth.getClaims();
+  const c = data?.claims;
+  return { data: { user: c?.sub ? { id: c.sub as string, email: (c.email as string | undefined) ?? "" } : null } };
+}

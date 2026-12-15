@@ -19,8 +19,9 @@ export async function middleware(req: NextRequest) {
       },
     },
   );
-  const { data } = await supabase.auth.getUser();
-  if (!data.user && !/^\/(login|auth|primeiro-acesso)/.test(req.nextUrl.pathname)) {
+  // getClaims confere o token localmente (chave pública do Supabase) e só renova a sessão quando vence
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub && !/^\/(login|auth|primeiro-acesso)/.test(req.nextUrl.pathname)) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

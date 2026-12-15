@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 import NovaObra from "./NovaObra";
 
 export const dynamic = "force-dynamic";
 
 export default async function Pagina() {
   const sb = await criarClienteServidor();
-  const { data: { user } } = await sb.auth.getUser();
+  const { data: { user } } = await usuarioAtual(sb);
   const { data: eu } = await sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single();
   if (eu?.perfil !== "diretor") redirect("/");
   const [{ data: ult }, { data: engs }] = await Promise.all([

@@ -1,7 +1,7 @@
 import { rdoSt } from "@/lib/rdoStatus";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 import Checklist from "./Checklist";
 import { veAvanco } from "@/lib/tipos";
 
@@ -13,7 +13,7 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
   const sb = await criarClienteServidor();
   const { data: o } = await sb.from("obras").select("*").eq("id", id).single();
   if (!o) notFound();
-  const { data: { user } } = await sb.auth.getUser();
+  const { data: { user } } = await usuarioAtual(sb);
   const { data: eu } = await sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single();
   const podeMarcar = eu?.perfil === "diretor" || eu?.perfil === "engenheiro";
   const assist = o.numero === 0; // obra 00 = Assistência técnica, sem contrato nem %

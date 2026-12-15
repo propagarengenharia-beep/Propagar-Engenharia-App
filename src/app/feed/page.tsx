@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { eVideo } from "@/lib/foto";
 import { redirect } from "next/navigation";
-import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 import { TIPO_NOME, stNome } from "@/lib/solic";
 import Interacao from "./Interacao";
 import ApagarPost from "./ApagarPost";
 import Carrossel from "./Carrossel";
 import Notificacoes from "../Notificacoes";
 import Avatar from "../Avatar";
-import { urlsDeFoto } from "@/lib/avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -33,18 +32,9 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   const { obra, antes: antesQ, dia } = await searchParams;
   const sb = await criarClienteServidor();
   // Feed é interno: cliente e arquiteta parceira não veem
-  const { data: { user: quem } } = await sb.auth.getUser();
-  const { data: perf } = await sb.from("profiles").select("perfil").eq("id", quem?.id ?? "").single();
-  if (!perf || perf.perfil === "cliente" || perf.perfil === "arquiteta") redirect("/");
-  const diretoria = perf.perfil === "diretor"; // só a diretoria abre o relatório pelo feed
+  const { data: { user: quem } } = await usuarioAtual(sb);
   // "dia" pula direto para aquele dia (fim do dia em Brasília)
   const antes = dia ? new Date(new Date(dia + "T00:00:00-03:00").getTime() + 86400e3).toISOString() : antesQ || new Date(Date.now() + 60e3).toISOString();
-
-  const { data: obras } = await sb.from("obras").select("id,nome,status").order("numero", { ascending: false });
-  const { data: pessoas } = await sb.from("profiles").select("id,nome,foto");
-  const fotoDe = await urlsDeFoto(sb, pessoas ?? []);
-  const nomeObra = new Map((obras ?? []).map((o) => [o.id, o.nome]));
-  const nomePes = new Map((pessoas ?? []).map((p) => [p.id, p.nome]));
 
   // RDOs (enviados ou aprovados), pela hora do envio
   let qr = sb.from("rdos").select("id,obra_id,data,status,ocorrencias,mao_de_obra,clima,criado_por,criado_em,enviado_por,enviado_em,aprovado_por")
@@ -57,12 +47,28 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   // Posts livres (botão +)
   let qp = sb.from("feed_posts").select("id,obra_id,texto,midias,user_id,em").lt("em", antes).order("em", { ascending: false }).limit(POR_PAGINA);
   if (obra) qp = qp.eq("obra_id", obra);
-  const [{ data: rdos }, { data: evs }, { data: livres }] = await Promise.all([qr, qs, qp]);
+  // Rapidez: tudo que não depende de outra consulta vai junto, numa leva só
+  const [{ data: perf }, { data: obras }, { data: pessoas }, { data: rdos }, { data: evs }, { data: livres }] = await Promise.all([
+    sb.from("profiles").select("perfil").eq("id", quem?.id ?? "").single(),
+    sb.from("obras").select("id,nome,status").order("numero", { ascending: false }),
+    sb.from("profiles").select("id,nome,foto"),
+    qr, qs, qp,
+  ]);
+  if (!perf || perf.perfil === "cliente" || perf.perfil === "arquiteta") redirect("/");
+  const diretoria = perf.perfil === "diretor"; // só a diretoria abre o relatório pelo feed
+  const nomeObra = new Map((obras ?? []).map((o) => [o.id, o.nome]));
+  const nomePes = new Map((pessoas ?? []).map((p) => [p.id, p.nome]));
 
+  // 2ª leva: fotos dos relatórios + curtidas e comentários de todos os posts candidatos
   const rids = (rdos ?? []).map((r) => r.id);
-  const { data: fotos } = rids.length
-    ? await sb.from("rdo_fotos").select("rdo_id,path,legenda,tirada_em").in("rdo_id", rids).order("tirada_em")
-    : { data: [] as { rdo_id: string; path: string; legenda: string | null; tirada_em: string }[] };
+  const candidatos = [...rids.map((id) => "r" + id), ...(evs ?? []).map((e) => "e" + e.id), ...(livres ?? []).map((x) => "p" + x.id)];
+  const [{ data: fotos }, { data: curt }, { data: coms }] = await Promise.all([
+    rids.length ? sb.from("rdo_fotos").select("rdo_id,path,legenda,tirada_em").in("rdo_id", rids).order("tirada_em")
+      : Promise.resolve({ data: [] as { rdo_id: string; path: string; legenda: string | null; tirada_em: string }[] }),
+    candidatos.length ? sb.from("feed_curtidas").select("post,user_id").in("post", candidatos) : Promise.resolve({ data: [] as { post: string; user_id: string }[] }),
+    candidatos.length ? sb.from("feed_comentarios").select("id,post,texto,user_id,em").in("post", candidatos).order("em")
+      : Promise.resolve({ data: [] as { id: string; post: string; texto: string; user_id: string; em: string }[] }),
+  ]);
 
   type SolJoin = { num: number; tipo: keyof typeof TIPO_NOME; obra_id: string; obs: string; anexos: { path: string; tipo: string }[] | null };
   const solDe = (e: { solicitacoes: unknown }) => (Array.isArray(e.solicitacoes) ? e.solicitacoes[0] : e.solicitacoes) as SolJoin;
@@ -74,8 +80,12 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
     ...(livres ?? []).flatMap((x) => ((x.midias ?? []) as { path: string }[]).map((m) => m.path)),
     ...(evs ?? []).filter((e) => e.status === "solicitado").flatMap((e) => (solDe(e).anexos ?? []).map((a) => a.path)),
   ];
-  const assinadas = paths.length ? (await sb.storage.from("fotos").createSignedUrls(paths, 3600)).data ?? [] : [];
+  // 3ª leva: assina de uma vez as fotos/vídeos e as fotos de perfil
+  const comFoto = (pessoas ?? []).filter((p) => p.foto);
+  const todos = [...paths, ...comFoto.map((p) => p.foto as string)];
+  const assinadas = todos.length ? (await sb.storage.from("fotos").createSignedUrls(todos, 3600)).data ?? [] : [];
   const url = new Map(paths.map((p, k) => [p, assinadas[k]?.signedUrl ?? ""]));
+  const fotoDe = new Map(comFoto.map((p, k) => [p.id, assinadas[paths.length + k]?.signedUrl ?? ""]));
 
   const posts: Post[] = [];
   // Relatório no feed: só fotos e vídeos (pedido da diretoria). Sem mídia, não aparece.
@@ -112,14 +122,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   posts.sort((a, b) => (a.em < b.em ? 1 : -1));
   const pagina = posts.slice(0, POR_PAGINA);
   const proximo = posts.length > POR_PAGINA || (livres ?? []).length === POR_PAGINA || (rdos ?? []).length === POR_PAGINA || (evs ?? []).length === POR_PAGINA * 2 ? pagina[pagina.length - 1]?.em : undefined;
-  const chaves = pagina.filter((p) => !p.compacto).map((p) => p.chave);
-  const { data: { user } } = await sb.auth.getUser();
-  const [{ data: curt }, { data: coms }] = chaves.length
-    ? await Promise.all([
-        sb.from("feed_curtidas").select("post,user_id").in("post", chaves),
-        sb.from("feed_comentarios").select("id,post,texto,user_id,em").in("post", chaves).order("em"),
-      ])
-    : [{ data: [] }, { data: [] }];
+  const user = quem;
   const eu = nomePes.get(user?.id ?? "") ?? "";
   const q = (p: Record<string, string | undefined>) => "/feed?" + new URLSearchParams(Object.entries({ obra, ...p }).filter(([, v]) => v) as [string, string][]).toString();
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import ExcluirRdo from "./ExcluirRdo";
 import { eVideo } from "@/lib/foto";
 import { notFound } from "next/navigation";
-import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 import FormRdo from "./FormRdo";
 import Notas, { type Nota } from "./Notas";
 
@@ -11,21 +11,25 @@ export const dynamic = "force-dynamic";
 export default async function Rdo({ params }: { params: Promise<{ rid: string }> }) {
   const { rid } = await params;
   const sb = await criarClienteServidor();
-  const { data: r } = await sb.from("rdos").select("*").eq("id", rid).single();
+  const { data: { user } } = await usuarioAtual(sb);
+  // Rapidez: 1ª leva com tudo que só depende do RDO; 2ª leva com o que depende da obra e as fotos assinadas
+  const [{ data: r }, { data: eu }, { data: marcadas }, { data: fotos }, { data: nomes }, { data: notasDb }] = await Promise.all([
+    sb.from("rdos").select("*").eq("id", rid).single(),
+    sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single(),
+    sb.from("rdo_atividades").select("atividade_id").eq("rdo_id", rid),
+    sb.from("rdo_fotos").select("id,path,legenda").eq("rdo_id", rid).order("tirada_em"),
+    sb.from("profiles").select("id,nome"),
+    sb.from("rdo_notas").select("id,tipo,texto,em,user_id").eq("rdo_id", rid).order("em"),
+  ]);
   if (!r) notFound();
-  const { data: { user } } = await sb.auth.getUser();
-  const { data: eu } = await sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single();
-  const [{ data: o }, { data: itens }, { data: ativs }, { data: marcadas }, { data: fotos }, { data: feitasTodas }, { data: nomes }] = await Promise.all([
+  const [{ data: o }, { data: itens }, { data: ativs }, { data: feitasTodas }, assin] = await Promise.all([
     sb.from("obras").select("id,nome,apto,endereco").eq("id", r.obra_id).single(),
     sb.from("itens").select("id,cod,descricao,ordem").eq("obra_id", r.obra_id).order("ordem"),
     sb.from("atividades").select("id,item_id,descricao,ordem").eq("obra_id", r.obra_id).order("ordem"),
-    sb.from("rdo_atividades").select("atividade_id").eq("rdo_id", rid),
-    sb.from("rdo_fotos").select("id,path,legenda").eq("rdo_id", rid).order("tirada_em"),
     sb.rpc("atividades_feitas", { o: r.obra_id }),
-    sb.from("profiles").select("id,nome"),
+    fotos?.length ? sb.storage.from("fotos").createSignedUrls(fotos.map((f) => f.path), 3600) : Promise.resolve({ data: [] as { signedUrl: string }[] }),
   ]);
-  const { data: notasDb } = await sb.from("rdo_notas").select("id,tipo,texto,em,user_id").eq("rdo_id", rid).order("em");
-  const urls = fotos?.length ? (await sb.storage.from("fotos").createSignedUrls(fotos.map((f) => f.path), 3600)).data ?? [] : [];
+  const urls = (assin.data ?? []) as { signedUrl: string }[];
   const nome = (id: string | null) => (nomes ?? []).find((p) => p.id === id)?.nome ?? "";
   const perfil = eu?.perfil ?? "";
   const podeEditar = ["diretor", "engenheiro", "encarregado"].includes(perfil) && (r.status !== "aprovado" || perfil === "diretor");

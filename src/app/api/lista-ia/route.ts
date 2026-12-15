@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse, type NextRequest } from "next/server";
-import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 
 // Converte o pedido escrito/falado pelo encarregado numa lista de materiais,
 // casando com o catálogo do estoque. A chave da API fica só no servidor
@@ -33,7 +33,7 @@ type Item = { id: string | null; nome: string; un: string; q: number };
 
 export async function POST(req: NextRequest) {
   const sb = await criarClienteServidor();
-  const { data: u } = await sb.auth.getUser();
+  const { data: u } = await usuarioAtual(sb);
   if (!u.user) return NextResponse.json({ erro: "login" }, { status: 401 });
   const { texto } = (await req.json().catch(() => ({}))) as { texto?: string };
   const pedido = String(texto ?? "").trim().slice(0, 2000);

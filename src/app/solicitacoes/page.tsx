@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 import Lista from "./Lista";
 import type { Sol } from "@/lib/solic";
 
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function Solicitacoes({ searchParams }: { searchParams: Promise<{ v?: string; d?: string }> }) {
   const { v, d } = await searchParams;
   const sb = await criarClienteServidor();
-  const { data: { user } } = await sb.auth.getUser();
+  const { data: { user } } = await usuarioAtual(sb);
   const { data: eu } = await sb.from("profiles").select("perfil,nome,logistica").eq("id", user?.id ?? "").single();
   const [{ data: sols }, { data: obras }, { data: itens }, { data: mats }, { data: evs }, { data: pessoas }] = await Promise.all([
     sb.from("solicitacoes").select("id,num,tipo,obra_id,status,precisa_ate,obs,criado_em,urgente_em,anexos").order("criado_em"),

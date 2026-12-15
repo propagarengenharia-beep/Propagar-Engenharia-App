@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 import { brl, veAvanco } from "@/lib/tipos";
 import { hojeBR, TIPO_NOME } from "@/lib/solic";
 
@@ -7,20 +7,21 @@ export const dynamic = "force-dynamic";
 
 export default async function Inicio() {
   const sb = await criarClienteServidor();
-  const { data: obras } = await sb.from("obras").select("id,numero,nome,cliente,apto,endereco,responsavel_nome,contrato_assinado,status")
-    .eq("status", "andamento").order("numero", { ascending: false });
-  const uid = (await sb.auth.getUser()).data.user?.id ?? "";
-  const { data: eu } = await sb.from("profiles").select("perfil").eq("id", uid).single();
-  const aprova = eu?.perfil === "diretor" || eu?.perfil === "engenheiro";
-  const vePct = veAvanco(eu?.perfil);
-  const interno = !!eu && !["cliente", "arquiteta"].includes(eu.perfil);
+  const uid = (await usuarioAtual(sb)).data.user?.id ?? "";
   const hoje = hojeBR();
-  // "Para fazer hoje": RDO para aprovar, meus rascunhos, pedidos atrasados e obras sem RDO
-  const [{ data: rdosAbertos }, { data: atrasados }, { data: ultimos }] = interno ? await Promise.all([
+  // Rapidez: obras, perfil e o "Para fazer hoje" (RDO para aprovar, meus rascunhos, pedidos atrasados, obras sem RDO) numa leva só
+  const [{ data: obras }, { data: eu }, { data: rdosAb }, { data: atras }, { data: ults }] = await Promise.all([
+    sb.from("obras").select("id,numero,nome,cliente,apto,endereco,responsavel_nome,contrato_assinado,status")
+      .eq("status", "andamento").order("numero", { ascending: false }),
+    sb.from("profiles").select("perfil").eq("id", uid).single(),
     sb.from("rdos").select("id,obra_id,data,status,criado_por").in("status", ["rascunho", "enviado"]).order("data"),
     sb.from("solicitacoes").select("id,num,tipo,obra_id,precisa_ate,status").not("status", "in", "(entregue,concluido)").lt("precisa_ate", hoje).order("precisa_ate"),
     sb.from("rdos").select("obra_id,data").neq("status", "rascunho").gte("data", new Date(Date.now() - 60 * 86400e3).toISOString().slice(0, 10)).order("data", { ascending: false }),
-  ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  ]);
+  const aprova = eu?.perfil === "diretor" || eu?.perfil === "engenheiro";
+  const vePct = veAvanco(eu?.perfil);
+  const interno = !!eu && !["cliente", "arquiteta"].includes(eu.perfil);
+  const rdosAbertos = interno ? rdosAb : [], atrasados = interno ? atras : [], ultimos = interno ? ults : [];
   // Obra 00 = Assistência técnica: não conta como obra em andamento e não tem % nem contrato
   const assist = (obras ?? []).filter((o) => o.numero === 0);
   const proj = (obras ?? []).filter((o) => o.numero !== 0);

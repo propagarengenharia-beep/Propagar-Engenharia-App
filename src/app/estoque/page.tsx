@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 import Estoque from "./Estoque";
 
 export const dynamic = "force-dynamic";
 
 export default async function Pagina() {
   const sb = await criarClienteServidor();
-  const { data: { user } } = await sb.auth.getUser();
+  const { data: { user } } = await usuarioAtual(sb);
   const { data: eu } = await sb.from("profiles").select("perfil,logistica").eq("id", user?.id ?? "").single();
   const { data: mats } = await sb.from("materiais").select("id,nome,un,saldo,local,foto_path").order("nome");
   const paths = (mats ?? []).filter((m) => m.foto_path).map((m) => m.foto_path as string);
