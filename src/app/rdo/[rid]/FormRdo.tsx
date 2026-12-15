@@ -38,6 +38,11 @@ const Cam = () => (
 export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, podeAprovar }: Props) {
   const sb = criarClienteNavegador();
   const router = useRouter();
+  // Se a tela abriu pelo endereço "novo-rdo", troca para o endereço do próprio RDO:
+  // assim atualizar a página não cria outro rascunho.
+  useEffect(() => {
+    if (!location.pathname.startsWith("/rdo/")) router.replace(`/rdo/${rdo.id}`);
+  }, [rdo.id, router]);
   const arq = useRef<HTMLInputElement>(null);
   const gal = useRef<HTMLInputElement>(null);
   const [clima, setClima] = useState({ manha: rdo.clima.manha ?? "Ensolarado", tarde: rdo.clima.tarde ?? "Ensolarado", praticavel: rdo.clima.praticavel ?? true });
