@@ -3,7 +3,6 @@ import { avisar } from "@/lib/avisar";
 import { useEffect, useRef, useState } from "react";
 import { EVENTO, enfileirar, listarFila, processarFila } from "@/lib/fila";
 import { LIMITE_VIDEO, extensaoVideo } from "@/lib/foto";
-import Mic from "../../solicitacoes/nova/Mic";
 import { useRouter } from "next/navigation";
 import { rdoSt } from "@/lib/rdoStatus";
 import { criarClienteNavegador } from "@/lib/supabase/client";
@@ -16,6 +15,7 @@ type Props = {
   marcadas: string[];
   podeEditar: boolean;
   podeAprovar: boolean;
+  notas?: React.ReactNode; // seções de Ocorrências e Comentários (vêm prontas da página)
 };
 const CLIMA = ["Ensolarado", "Nublado", "Chuvoso"];
 const FUNCOES = ["Engenheiro", "Mestre de obras", "Pedreiro", "Ajudante", "Servente", "Eletricista", "Encanador", "Pintor", "Gesseiro", "Marceneiro", "Marmorista", "Serralheiro", "Técnico de automação", "Limpeza"];
@@ -36,7 +36,7 @@ const Cam = () => (
   </svg>
 );
 
-export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, podeAprovar }: Props) {
+export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, podeAprovar, notas }: Props) {
   const sb = criarClienteNavegador();
   const router = useRouter();
   // Se a tela abriu pelo endereço "novo-rdo", troca para o endereço do próprio RDO:
@@ -48,7 +48,6 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
   const gal = useRef<HTMLInputElement>(null);
   const [clima, setClima] = useState({ manha: rdo.clima.manha ?? "Ensolarado", tarde: rdo.clima.tarde ?? "Ensolarado", praticavel: rdo.clima.praticavel ?? true });
   const [mao, setMao] = useState<Mao[]>(rdo.mao);
-  const [ocor, setOcor] = useState(rdo.ocorrencias);
   const [sel, setSel] = useState(new Set(marcadas));
   const [busca, setBusca] = useState("");
   const [msg, setMsg] = useState("");
@@ -98,7 +97,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
   }
   async function salvar(status?: string) {
     setOcupado(true); setMsg("");
-    const r = await sb.from("rdos").update({ clima, mao_de_obra: mao.filter((m) => m.qtd > 0), ocorrencias: ocor, ...(status ? { status } : {}) }).eq("id", rdo.id);
+    const r = await sb.from("rdos").update({ clima, mao_de_obra: mao.filter((m) => m.qtd > 0), ...(status ? { status } : {}) }).eq("id", rdo.id);
     if (r.error) { setOcupado(false); return setMsg("Erro: " + r.error.message); }
     if (edita) {
       await sb.from("rdo_atividades").delete().eq("rdo_id", rdo.id);
@@ -211,11 +210,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
         })}
       </div>
 
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>Ocorrências e observações</h3>
-        <textarea aria-label="Ocorrências" disabled={!edita} rows={4} value={ocor} onChange={(e) => setOcor(e.target.value)} />
-        {edita && <Mic valor={ocor} mudar={setOcor} rotulo="Falar ocorrência" />}
-      </div>
+      {notas}
 
       {msg && <p className="meta" role="status">{msg}</p>}
       {edita && <button disabled={ocupado} onClick={() => salvar()} style={{ width: "100%" }}>Salvar</button>}

@@ -10,9 +10,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   // Se eu já tenho um rascunho vazio desta obra hoje, abre ele em vez de criar outro
   // (evita RDOs em branco repetidos quando a página é recarregada ou o app volta do segundo plano).
   const uid = (await sb.auth.getUser()).data.user?.id;
-  const { data: meus } = await sb.from("rdos").select("id,ocorrencias,rdo_fotos(id),rdo_atividades(atividade_id)")
+  const { data: meus } = await sb.from("rdos").select("id,rdo_fotos(id),rdo_atividades(atividade_id),rdo_notas(id)")
     .eq("obra_id", id).eq("data", hoje).eq("status", "rascunho").eq("criado_por", uid ?? "").order("criado_em", { ascending: false });
-  const vazio = (meus ?? []).find((r) => !r.ocorrencias && !(r.rdo_fotos ?? []).length && !(r.rdo_atividades ?? []).length);
+  const vazio = (meus ?? []).find((r) => !(r.rdo_notas ?? []).length && !(r.rdo_fotos ?? []).length && !(r.rdo_atividades ?? []).length);
   if (vazio) return NextResponse.redirect(new URL(`/rdo/${vazio.id}`, req.url));
   const { data: ult } = await sb.from("rdos").select("mao_de_obra").eq("obra_id", id).order("data", { ascending: false }).limit(1).maybeSingle();
   const { data, error } = await sb.from("rdos")

@@ -4,6 +4,7 @@ import { eVideo } from "@/lib/foto";
 import { notFound } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import FormRdo from "./FormRdo";
+import Notas, { type Nota } from "./Notas";
 
 export const dynamic = "force-dynamic";
 
@@ -23,11 +24,14 @@ export default async function Rdo({ params }: { params: Promise<{ rid: string }>
     sb.rpc("atividades_feitas", { o: r.obra_id }),
     sb.from("profiles").select("id,nome"),
   ]);
+  const { data: notasDb } = await sb.from("rdo_notas").select("id,tipo,texto,em,user_id").eq("rdo_id", rid).order("em");
   const urls = fotos?.length ? (await sb.storage.from("fotos").createSignedUrls(fotos.map((f) => f.path), 3600)).data ?? [] : [];
   const nome = (id: string | null) => (nomes ?? []).find((p) => p.id === id)?.nome ?? "";
   const perfil = eu?.perfil ?? "";
   const podeEditar = ["diretor", "engenheiro", "encarregado"].includes(perfil) && (r.status !== "aprovado" || perfil === "diretor");
   const podeAprovar = perfil === "diretor"; // só a diretoria aprova (pedido 15/12/2026)
+  const interno = !!perfil && !["cliente", "arquiteta"].includes(perfil);
+  const notas: Nota[] = (notasDb ?? []).map((n) => ({ id: n.id, tipo: n.tipo, texto: n.texto, em: n.em, autor: nome(n.user_id) || "—", meu: n.user_id === user?.id }));
   const minhas = new Set((marcadas ?? []).map((m) => m.atividade_id));
   const antes = new Set((feitasTodas ?? []).map((f: { atividade_id: string }) => f.atividade_id).filter((x: string) => !minhas.has(x)));
   const grupos = (itens ?? []).map((i) => ({
@@ -49,6 +53,10 @@ export default async function Rdo({ params }: { params: Promise<{ rid: string }>
         marcadas={[...minhas]}
         podeEditar={podeEditar}
         podeAprovar={podeAprovar}
+        notas={interno ? <>
+          <Notas rdoId={r.id} tipo="ocorrencia" notas={notas} pode={interno} diretor={perfil === "diretor"} />
+          <Notas rdoId={r.id} tipo="comentario" notas={notas} pode={interno} diretor={perfil === "diretor"} />
+        </> : null}
       />
       {perfil === "diretor" && <ExcluirRdo id={r.id} obraId={r.obra_id} aprovado={r.status === "aprovado"} />}
     </main>
