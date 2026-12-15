@@ -1,7 +1,7 @@
 "use client";
 import { avisar } from "@/lib/avisar";
 import { useEffect, useRef, useState } from "react";
-import { EVENTO, enfileirar, listarFila, processarFila } from "@/lib/fila";
+import { EVENTO, blobDoItem, enfileirar, listarFila, processarFila, tipoDoItem } from "@/lib/fila";
 import { LIMITE_VIDEO, extensaoVideo } from "@/lib/foto";
 import { useRouter } from "next/navigation";
 import { rdoSt } from "@/lib/rdoStatus";
@@ -64,7 +64,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
       if (antes > l.length) router.refresh(); // terminou de subir: mostra a versão salva
       antes = l.length;
       urls.forEach((u) => URL.revokeObjectURL(u));
-      const novos = l.map((i) => ({ id: i.id, url: URL.createObjectURL(i.blob), video: i.blob.type.startsWith("video/") }));
+      const novos = l.map((i) => ({ id: i.id, url: URL.createObjectURL(blobDoItem(i)), video: tipoDoItem(i).startsWith("video/") }));
       urls = novos.map((x) => x.url); setPend(novos);
     };
     ler();
@@ -72,6 +72,11 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
     return () => { window.removeEventListener(EVENTO, ler); urls.forEach((u) => URL.revokeObjectURL(u)); };
   }, [rdo.id, router]);
 
+  useEffect(() => {
+    const perdido = () => setMsg("Um vídeo ou foto não chegou inteiro ao app e não foi enviado. Escolha de novo na Galeria.");
+    window.addEventListener("fila-perdido", perdido);
+    return () => window.removeEventListener("fila-perdido", perdido);
+  }, []);
   async function enviarFotos(lista: FileList | null) {
     if (!lista?.length) return;
     setOcupado(true); setMsg(`Guardando ${lista.length} arquivo(s)…`);
