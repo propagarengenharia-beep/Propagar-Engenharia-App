@@ -49,10 +49,6 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
 
   return (
     <main className="wrap">
-      <nav className="abas">
-        <Link href="/obras">Obras</Link>
-        <Link href="/relatorios" className="on">Relatórios</Link>
-      </nav>
       <h2 style={{ marginBottom: 8 }}>Relatórios ({total.toLocaleString("pt-BR")})</h2>
       <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6 }}>
         {chip("", "Todos", total)}
