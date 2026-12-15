@@ -4,6 +4,7 @@ import { VERSAO } from "@/lib/versao";
 import Abas from "./Abas";
 import FilaEnvio from "./FilaEnvio";
 import Rastreador from "./Rastreador";
+import PerfilTopo from "./PerfilTopo";
 
 export const metadata: Metadata = {
   title: "PROPAGAR APP",
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <span title={`${VERSAO.fase}, revisão ${VERSAO.rev} de ${VERSAO.data}`} style={{ background: "#EBBE12", color: "#000", borderRadius: 999, padding: "3px 10px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
             TESTE · rev. {VERSAO.rev} · {VERSAO.data.slice(0, 5)}
           </span>
+          <PerfilTopo />
         </header>
         <FilaEnvio />
         <Rastreador />

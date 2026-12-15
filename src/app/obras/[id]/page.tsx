@@ -1,3 +1,4 @@
+import { rdoSt } from "@/lib/rdoStatus";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -47,17 +48,16 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
       </>
     );
   } else {
-    const { data: rdos } = await sb.from("rdos").select("id,data,status").eq("obra_id", id).order("data", { ascending: false });
+    const { data: rdos } = await sb.from("rdos_lista").select("id,data,status,num,fotos").eq("obra_id", id).order("data", { ascending: false }).order("criado_em", { ascending: false });
     const podeCriar = ["diretor", "engenheiro", "encarregado"].includes(eu?.perfil ?? "");
-    const ST: Record<string, string> = { rascunho: "Rascunho", enviado: "Aguardando aprovação", aprovado: "Aprovado" };
     corpo = (
       <>
         {podeCriar && <a href={`/obras/${id}/novo-rdo`} className="card acc" style={{ textAlign: "center", fontWeight: 700 }}>+ Novo RDO</a>}
         {(rdos ?? []).length === 0 && <p className="meta">Nenhum relatório ainda.</p>}
         {(rdos ?? []).map((r) => (
           <Link key={r.id} href={`/rdo/${r.id}`} className="card obra">
-            <div style={{ flex: 1 }}><b>RDO de {new Date(r.data + "T12:00").toLocaleDateString("pt-BR")}</b></div>
-            <span className="meta">{ST[r.status] ?? r.status}</span>
+            <div style={{ flex: 1 }}><b>{new Date(r.data + "T12:00").toLocaleDateString("pt-BR")}</b><span style={{ marginLeft: 12, fontWeight: 700 }}>nº {r.num}</span><div className="meta">📷 {r.fotos}</div></div>
+            <span style={{ background: rdoSt(r.status).cor, color: "#fff", fontWeight: 700, fontSize: 13, borderRadius: 6, padding: "3px 9px" }}>{rdoSt(r.status).nome}</span>
           </Link>
         ))}
       </>
