@@ -7,7 +7,11 @@ import { avisar } from "@/lib/avisar";
 export type ItemFila = {
   id: string;
   path: string;
-  blob: Blob;
+  // Os bytes ficam guardados como ArrayBuffer: no iPhone, um vídeo da galeria guardado como arquivo (File)
+  // voltava vazio do IndexedDB e o envio falhava com "No content provided". blob = itens antigos.
+  dados?: ArrayBuffer;
+  tipo?: string;
+  blob?: Blob;
   criado: string;
   tentativas: number;
   acao:
@@ -42,8 +46,19 @@ export async function listarFila(): Promise<ItemFila[]> {
   const itens = await op("readonly", (s) => s.getAll() as IDBRequest<ItemFila[]>);
   return itens.sort((a, b) => a.criado.localeCompare(b.criado));
 }
-export async function enfileirar(item: Omit<ItemFila, "id" | "criado" | "tentativas">) {
-  await op("readwrite", (s) => s.put({ ...item, id: crypto.randomUUID(), criado: new Date().toISOString(), tentativas: 0 }));
+const tipoPeloNome = (p: string) => /\.mov$/i.test(p) ? "video/quicktime" : /\.webm$/i.test(p) ? "video/webm" : /\.(mp4|m4v)$/i.test(p) ? "video/mp4" : /\.3gp$/i.test(p) ? "video/3gpp" : "image/jpeg";
+export const tipoDoItem = (it: Pick<ItemFila, "tipo" | "blob" | "path">) => it.tipo || it.blob?.type || tipoPeloNome(it.path);
+export function blobDoItem(it: ItemFila): Blob {
+  return it.dados ? new Blob([it.dados], { type: tipoDoItem(it) }) : (it.blob ?? new Blob());
+}
+export async function enfileirar(item: { path: string; blob: Blob; acao: ItemFila["acao"] }) {
+  // Lê o arquivo inteiro agora, enquanto o celular ainda dá acesso a ele
+  const dados = await item.blob.arrayBuffer();
+  if (!dados.byteLength) throw new Error("o arquivo veio vazio do celular. Escolha de novo.");
+  await op("readwrite", (s) => s.put({
+    path: item.path, acao: item.acao, dados, tipo: item.blob.type || tipoPeloNome(item.path),
+    id: crypto.randomUUID(), criado: new Date().toISOString(), tentativas: 0,
+  }));
   avisaMudou();
 }
 async function tirar(id: string) { await op("readwrite", (s) => s.delete(id)); }
@@ -60,7 +75,13 @@ export async function processarFila(sb: SupabaseClient): Promise<number> {
     for (const it of await listarFila()) {
       if (!navigator.onLine) break;
       try {
-        const up = await sb.storage.from("fotos").upload(it.path, it.blob, { contentType: it.blob.type || "image/jpeg" });
+        const corpo = it.dados ?? (it.blob ? await it.blob.arrayBuffer().catch(() => new ArrayBuffer(0)) : new ArrayBuffer(0));
+        if (!corpo.byteLength) { // arquivo perdido no celular: não adianta tentar de novo
+          await tirar(it.id); avisaMudou();
+          window.dispatchEvent(new CustomEvent("fila-perdido", { detail: it.path }));
+          continue;
+        }
+        const up = await sb.storage.from("fotos").upload(it.path, corpo, { contentType: tipoDoItem(it) });
         if (up.error && !/exist|duplicate/i.test(up.error.message)) throw new Error(up.error.message);
         if (it.acao.tipo === "rdo") {
           const r = await sb.from("rdo_fotos").insert({ rdo_id: it.acao.rdo_id, path: it.path });
