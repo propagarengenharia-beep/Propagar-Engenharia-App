@@ -83,8 +83,9 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
   async function enviar() {
     setErro("");
     if (!obra) return setErro("Escolha a obra.");
-    if (tipo !== "organizacao" && !linhas.length) return setErro("Adicione pelo menos um material.");
+    if (tipo === "material" && !linhas.length) return setErro("Adicione pelo menos um material.");
     if (tipo === "organizacao" && !obs.trim()) return setErro("Escreva o que precisa ser feito.");
+    if (tipo === "retirada" && !obs.trim()) return setErro("Escreva o que vai ser retirado.");
     setOcupado(true);
     // material fora do estoque entra no cadastro com saldo 0 ("a definir / comprar")
     const final: Linha[] = [];
@@ -125,7 +126,7 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
       <select id="o" value={obra} onChange={(e) => setObra(e.target.value)}>{obras.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}</select>
       <label htmlFor="a">{tipo === "material" ? "Precisa na obra até" : "Fazer até"}</label>
       <input id="a" type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
-      {tipo !== "organizacao" && (
+      {tipo === "material" && (
         <>
           <div style={{ border: "2px solid #EBBE12", borderRadius: 12, padding: 12, margin: "14px 0" }}>
             <b>Fale ou escreva do seu jeito</b>
@@ -159,9 +160,9 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
           )}
         </>
       )}
-      <label htmlFor="obs">{tipo === "organizacao" ? "O que precisa ser feito" : "Observações"}</label>
-      <Mic valor={obs} mudar={setObs} rotulo="Gravar e transcrever" grande={tipo === "organizacao"} />
-      <textarea id="obs" rows={4} value={obs} onChange={(e) => setObs(e.target.value)} placeholder={tipo === "organizacao" ? "Ex.: trocar a caçamba e organizar o material na laje técnica" : "Ex.: entregar pela manhã"} />
+      <label htmlFor="obs">{tipo === "organizacao" ? "O que precisa ser feito" : tipo === "retirada" ? "O que vai ser retirado (observações)" : "Observações"}</label>
+      <Mic valor={obs} mudar={setObs} rotulo="Gravar e transcrever" grande={tipo !== "material"} />
+      <textarea id="obs" rows={4} value={obs} onChange={(e) => setObs(e.target.value)} placeholder={tipo === "organizacao" ? "Ex.: trocar a caçamba e organizar o material na laje técnica" : tipo === "retirada" ? "Ex.: retirar os sacos de entulho da varanda e a betoneira" : "Ex.: entregar pela manhã"} />
       {comMidia && (
         <div style={{ marginTop: 12 }}>
           <b>{tipo === "organizacao" ? "Fotos e vídeos do que precisa ser feito" : "Fotos e vídeos do que vai sair"}</b>
