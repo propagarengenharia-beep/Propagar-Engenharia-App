@@ -16,3 +16,25 @@ export function extensaoVideo(f: File) {
   if (m) return m[1].toLowerCase();
   return f.type.includes("quicktime") ? "mov" : f.type.includes("webm") ? "webm" : "mp4";
 }
+
+export const LIMITE_SEGUNDOS = 60; // vídeo de no máximo 1 minuto (pedido da diretoria)
+// Duração do vídeo em segundos (lê só o cabeçalho). Se o celular não informar, devolve 0.
+export function duracaoVideo(f: File): Promise<number> {
+  return new Promise((ok) => {
+    const v = document.createElement("video");
+    const url = URL.createObjectURL(f);
+    const fim = (d: number) => { clearTimeout(t); URL.revokeObjectURL(url); v.removeAttribute("src"); ok(d); };
+    const t = setTimeout(() => fim(0), 8000);
+    v.preload = "metadata"; v.muted = true;
+    v.onloadedmetadata = () => fim(Number.isFinite(v.duration) ? v.duration : 0);
+    v.onerror = () => fim(0);
+    v.src = url;
+  });
+}
+// Confere tamanho e duração. Devolve o aviso para mostrar ou null se o vídeo pode ir.
+export async function problemaVideo(f: File): Promise<string | null> {
+  const s = await duracaoVideo(f);
+  if (s > LIMITE_SEGUNDOS + 0.5) return `Vídeo com ${Math.floor(s / 60)}min${String(Math.round(s % 60)).padStart(2, "0")}s: o limite é 1 minuto. Corte o vídeo ou grave um mais curto.`;
+  if (f.size > LIMITE_VIDEO) return "Vídeo muito grande (máx. 50 MB). Grave um vídeo mais curto, de até 1 minuto.";
+  return null;
+}

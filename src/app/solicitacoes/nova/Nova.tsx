@@ -5,7 +5,7 @@ import { criarClienteNavegador } from "@/lib/supabase/client";
 import { TIPO_NOME, hojeBR } from "@/lib/solic";
 import Mic from "./Mic";
 import { avisar } from "@/lib/avisar";
-import { comprimir } from "@/lib/foto";
+import { comprimir, problemaVideo } from "@/lib/foto";
 
 type Mat = { id: string; nome: string; un: string; saldo: number };
 type Linha = { material_id: string; nome: string; un: string; qtd: number; novo?: boolean };
@@ -27,12 +27,12 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
   const [aviso, setAviso] = useState("");
   const [anexos, setAnexos] = useState<{ f: File; tipo: "foto" | "video"; url: string }[]>([]);
   const comMidia = tipo !== "material";
-  function anexar(files: FileList | null) {
+  async function anexar(files: FileList | null) {
     if (!files) return;
     const novos: typeof anexos = [];
     for (const f of Array.from(files)) {
       const tipoA = f.type.startsWith("video") ? "video" : "foto";
-      if (tipoA === "video" && f.size > 50 * 1024 * 1024) { setErro("Vídeo muito grande (máx. 50 MB). Grave um vídeo mais curto, de até 1 minuto."); continue; }
+      if (tipoA === "video") { const p = await problemaVideo(f); if (p) { setErro(p); continue; } }
       novos.push({ f, tipo: tipoA, url: URL.createObjectURL(f) });
     }
     setAnexos([...anexos, ...novos]);
