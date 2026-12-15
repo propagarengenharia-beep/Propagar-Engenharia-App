@@ -38,6 +38,10 @@ export default async function Inicio() {
 
   return (
     <main className="wrap">
+      <nav className="abas" style={{ marginTop: 4 }}>
+        <Link href="/obras" className="on">Obras</Link>
+        <Link href="/relatorios">Relatórios</Link>
+      </nav>
       {interno && tarefas > 0 && (
         <div className="card" style={{ borderLeft: "5px solid var(--acc)" }}>
           <h3 style={{ marginTop: 0 }}>Para fazer hoje</h3>

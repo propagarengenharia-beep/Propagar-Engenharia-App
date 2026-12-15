@@ -85,7 +85,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
     posts.push({
       chave: "r" + r.id, autorId: r.enviado_por ?? r.criado_por, em: r.enviado_em!, obra: r.obra_id, obraNome: nomeObra.get(r.obra_id) ?? r.obra_id,
       autor: nomePes.get(r.enviado_por ?? r.criado_por) ?? "", titulo: `Relatório do dia ${new Date(r.data + "T12:00:00").toLocaleDateString("pt-BR")}`,
-      midias, link: diretoria ? `/rdo/${r.id}` : undefined, selo: r.status === "aprovado" ? "Aprovado" : "Aguardando aprovação",
+      midias, link: diretoria ? `/rdo/${r.id}` : undefined, selo: r.status === "aprovado" ? "Aprovado" : r.status === "enviado" ? "Revisar" : "Preenchendo",
     });
   }
   for (const e of evs ?? []) {

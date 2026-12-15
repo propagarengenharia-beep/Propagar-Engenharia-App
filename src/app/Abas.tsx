@@ -35,7 +35,7 @@ export default function Abas() {
   }, [eu, rota]);
   if (!eu || rota.startsWith("/login") || rota.startsWith("/primeiro-acesso")) return null;
   const interno = !["cliente", "arquiteta"].includes(eu.perfil);
-  const ativo = (h: string) => (h === "/obras" ? rota.startsWith("/obras") || rota.startsWith("/rdo") || rota === "/relatorio" : rota.startsWith(h));
+  const ativo = (h: string) => (h === "/obras" ? rota.startsWith("/obras") || rota.startsWith("/rdo") || rota.startsWith("/relatorio") : rota.startsWith(h));
   const bolinha = (n: number) => n > 0 ? <span aria-label={`${n} pendentes`} style={{ position: "absolute", top: -4, right: -10, minWidth: 18, height: 18, borderRadius: 9, background: "#d64933", color: "#fff", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px" }}>{n > 99 ? "99+" : n}</span> : null;
   const tab = (href: string, rot: string, d: React.ReactNode, n = 0) => (
     <Link href={href} aria-label={rot} aria-current={ativo(href) ? "page" : undefined}

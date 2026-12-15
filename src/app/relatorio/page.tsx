@@ -1,3 +1,4 @@
+import { rdoSt } from "@/lib/rdoStatus";
 import Link from "next/link";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -13,7 +14,6 @@ export default async function Relatorio() {
     .eq("status", "andamento").order("numero", { ascending: false });
   const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   const { data: deHoje } = await sb.from("rdos").select("id,obra_id,status").eq("data", hoje);
-  const ST: Record<string, string> = { rascunho: "Rascunho", enviado: "Aguardando aprovação", aprovado: "Aprovado" };
 
   return (
     <main className="wrap">
@@ -33,7 +33,7 @@ export default async function Relatorio() {
                   <div className="meta">{[o.cliente, o.apto].filter(Boolean).join(" · ")}</div>
                 </div>
                 <div style={{ fontWeight: 700, textAlign: "right" }}>
-                  {r ? <>Abrir de hoje<div className="meta">{ST[r.status] ?? r.status}</div></> : "+ Novo RDO"}
+                  {r ? <>Abrir de hoje<div className="meta">{rdoSt(r.status).nome}</div></> : "+ Novo RDO"}
                 </div>
               </Link>
             );
