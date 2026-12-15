@@ -15,19 +15,20 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   const obraF = q.o ?? "";
   const lim = Math.min(Math.max(Number(q.n) || PASSO, PASSO), 1000);
   const sb = await criarClienteServidor();
-  const { data: obras } = await sb.from("obras").select("id,numero,nome,cliente,status").order("numero", { ascending: false });
-  const obraDe = new Map((obras ?? []).map((o) => [o.id, o]));
-
   const base = () => { let x = sb.from("rdos_lista").select("id", { count: "exact", head: true }); if (obraF) x = x.eq("obra_id", obraF); return x; };
-  const contagens = await Promise.all(Object.keys(RDO_ST).map((s) => base().eq("status", s)));
-  const cont: Record<string, number> = {};
-  Object.keys(RDO_ST).forEach((s, k) => (cont[s] = contagens[k].count ?? 0));
-  const total = Object.values(cont).reduce((a, b) => a + b, 0);
-
   let lq = sb.from("rdos_lista").select("id,obra_id,data,status,num,fotos").order("data", { ascending: false }).order("criado_em", { ascending: false }).limit(lim);
   if (obraF) lq = lq.eq("obra_id", obraF);
   if (st) lq = lq.eq("status", st);
-  const { data: lista } = await lq.returns<Linha[]>();
+  // Rapidez: obras, totais por status e a lista numa leva só
+  const [{ data: obras }, { data: lista }, ...contagens] = await Promise.all([
+    sb.from("obras").select("id,numero,nome,cliente,status").order("numero", { ascending: false }),
+    lq.returns<Linha[]>(),
+    ...Object.keys(RDO_ST).map((s) => base().eq("status", s)),
+  ]);
+  const obraDe = new Map((obras ?? []).map((o) => [o.id, o]));
+  const cont: Record<string, number> = {};
+  Object.keys(RDO_ST).forEach((s, k) => (cont[s] = contagens[k].count ?? 0));
+  const total = Object.values(cont).reduce((a, b) => a + b, 0);
   const qtdFiltro = st ? cont[st] : total;
 
   const url = (m: { st?: string; o?: string; n?: number }) => {
