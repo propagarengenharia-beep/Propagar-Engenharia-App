@@ -5,6 +5,7 @@ import { EVENTO, enfileirar, listarFila, processarFila } from "@/lib/fila";
 import { LIMITE_VIDEO, extensaoVideo } from "@/lib/foto";
 import Mic from "../../solicitacoes/nova/Mic";
 import { useRouter } from "next/navigation";
+import { rdoSt } from "@/lib/rdoStatus";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
 type Mao = { funcao: string; qtd: number };
@@ -106,17 +107,24 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
     setOcupado(false);
     if (status === "enviado") avisar("rdo_enviado", rdo.id);
     if (status === "aprovado") avisar("rdo_aprovado", rdo.id);
-    setMsg(status === "enviado" ? "Enviado para aprovação." : status === "aprovado" ? "RDO aprovado. O avanço da obra foi atualizado." : "Salvo.");
+    setMsg(status === "enviado" ? "Marcado como Revisar." : status === "aprovado" ? "RDO aprovado. O avanço da obra foi atualizado." : status === "rascunho" ? "Voltou para Preenchendo." : "Salvo.");
     router.refresh();
   }
-  async function aprovar() {
-    setOcupado(true);
-    const r = await sb.from("rdos").update({ status: "aprovado" }).eq("id", rdo.id);
+  // Bolinhas de status, como no Diário de Obra: 1º Preenchendo · 2º Revisar · 3º Aprovado (só diretoria)
+  async function mudarStatus(st: string) {
+    if (st === rdo.status || ocupado) return;
+    if (edita) return salvar(st);
+    setOcupado(true); setMsg("");
+    const r = await sb.from("rdos").update({ status: st }).eq("id", rdo.id);
     setOcupado(false);
     if (r.error) return setMsg("Erro: " + r.error.message);
-    avisar("rdo_aprovado", rdo.id);
-    setMsg("RDO aprovado. O avanço da obra foi atualizado."); router.refresh();
+    if (st === "enviado") avisar("rdo_enviado", rdo.id);
+    setMsg(st === "rascunho" ? "Voltou para Preenchendo." : st === "enviado" ? "Marcado como Revisar." : "Salvo.");
+    router.refresh();
   }
+  // Quem pode tocar em cada bolinha
+  const podeStatus = (st: string) =>
+    st === "aprovado" ? podeAprovar : rdo.status === "aprovado" ? podeAprovar : podeEditar;
   const alterna = (id: string) => { const s = new Set(sel); if (s.has(id)) s.delete(id); else s.add(id); setSel(s); };
 
   return (
@@ -210,15 +218,29 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
       </div>
 
       {msg && <p className="meta" role="status">{msg}</p>}
-      {edita && (
-        <div style={{ display: "flex", gap: 8 }}>
-          <button disabled={ocupado} onClick={() => salvar()} style={{ flex: 1 }}>Salvar</button>
-          {rdo.status === "rascunho" && <button className="pri" disabled={ocupado} onClick={() => salvar("enviado")} style={{ flex: 2 }}>Enviar para aprovação</button>}
+      {edita && <button disabled={ocupado} onClick={() => salvar()} style={{ width: "100%" }}>Salvar</button>}
+      <div className="card" style={{ marginTop: 10 }}>
+        <h3 style={{ marginTop: 0, display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ width: 14, height: 14, borderRadius: 999, background: rdoSt(rdo.status).cor }} />{rdoSt(rdo.status).nome}
+        </h3>
+        <div role="radiogroup" aria-label="Status do relatório" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {(["rascunho", "enviado", "aprovado"] as const).map((st, k) => {
+            const on = rdo.status === st;
+            const pode = podeStatus(st);
+            return (
+              <button key={st} type="button" role="radio" aria-checked={on} disabled={ocupado || (!on && !pode)} onClick={() => mudarStatus(st)}
+                style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "left", padding: "12px 14px", borderRadius: 12, fontWeight: on ? 700 : 500,
+                  border: "2px solid " + (on ? rdoSt(st).cor : "var(--line)"), background: on ? rdoSt(st).cor + "22" : "transparent", opacity: !on && !pode ? 0.5 : 1 }}>
+                <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 999, flex: "none", border: "2px solid " + rdoSt(st).cor, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {on && <span style={{ width: 12, height: 12, borderRadius: 999, background: rdoSt(st).cor }} />}
+                </span>
+                <span style={{ flex: 1 }}>{k + 1}º {rdoSt(st).nome}{st === "aprovado" ? "" : " relatório"}</span>
+                {st === "aprovado" && !podeAprovar && <span className="meta" style={{ fontSize: 12 }}>só diretoria</span>}
+              </button>
+            );
+          })}
         </div>
-      )}
-      {podeAprovar && rdo.status === "enviado" && (
-        <button className="pri" disabled={ocupado} onClick={async () => { await salvar(); await aprovar(); }} style={{ width: "100%", marginTop: 10, background: "var(--ok)", borderColor: "var(--ok)", color: "#000" }}>Aprovar RDO</button>
-      )}
+      </div>
     </>
   );
 }

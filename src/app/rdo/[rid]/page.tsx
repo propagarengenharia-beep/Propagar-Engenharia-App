@@ -27,7 +27,7 @@ export default async function Rdo({ params }: { params: Promise<{ rid: string }>
   const nome = (id: string | null) => (nomes ?? []).find((p) => p.id === id)?.nome ?? "";
   const perfil = eu?.perfil ?? "";
   const podeEditar = ["diretor", "engenheiro", "encarregado"].includes(perfil) && (r.status !== "aprovado" || perfil === "diretor");
-  const podeAprovar = ["diretor", "engenheiro"].includes(perfil);
+  const podeAprovar = perfil === "diretor"; // só a diretoria aprova (pedido 15/12/2026)
   const minhas = new Set((marcadas ?? []).map((m) => m.atividade_id));
   const antes = new Set((feitasTodas ?? []).map((f: { atividade_id: string }) => f.atividade_id).filter((x: string) => !minhas.has(x)));
   const grupos = (itens ?? []).map((i) => ({
@@ -40,7 +40,7 @@ export default async function Rdo({ params }: { params: Promise<{ rid: string }>
       <Link href={`/obras/${r.obra_id}`} className="meta">‹ {o?.nome}</Link>
       <h2 style={{ marginBottom: 0 }}>RDO de {new Date(r.data + "T12:00").toLocaleDateString("pt-BR")}</h2>
       <p className="meta" style={{ marginTop: 4 }}>
-        {r.status === "rascunho" ? "Rascunho" : r.status === "enviado" ? `Enviado por ${nome(r.enviado_por)}, aguardando aprovação` : `Aprovado por ${nome(r.aprovado_por)} · enviado por ${nome(r.enviado_por)}`}
+        {r.status === "rascunho" ? "Preenchendo" : r.status === "enviado" ? `Revisar · marcado por ${nome(r.enviado_por)}` : `Aprovado por ${nome(r.aprovado_por)}${r.enviado_por ? ` · revisar marcado por ${nome(r.enviado_por)}` : ""}`}
       </p>
       <FormRdo
         rdo={{ id: r.id, obra_id: r.obra_id, status: r.status, clima: r.clima ?? {}, mao: r.mao_de_obra ?? [], ocorrencias: r.ocorrencias ?? "" }}

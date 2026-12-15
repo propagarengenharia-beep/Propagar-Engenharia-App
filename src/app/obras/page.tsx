@@ -28,7 +28,7 @@ export default async function Inicio() {
   const ultimoRdo = new Map<string, string>();
   for (const r of ultimos ?? []) if (!ultimoRdo.has(r.obra_id)) ultimoRdo.set(r.obra_id, r.data);
   const dias = (d?: string) => (d ? Math.round((Date.parse(hoje) - Date.parse(d)) / 86400e3) : null);
-  const paraAprovar = aprova ? (rdosAbertos ?? []).filter((r) => r.status === "enviado") : [];
+  const paraAprovar = eu?.perfil === "diretor" ? (rdosAbertos ?? []).filter((r) => r.status === "enviado") : [];
   const meusRascunhos = (rdosAbertos ?? []).filter((r) => r.status === "rascunho" && r.criado_por === uid);
   const semRdo = aprova ? proj.map((o) => ({ o, d: dias(ultimoRdo.get(o.id)) })).filter((x) => x.d === null || x.d >= 3).sort((a, b) => (b.d ?? 999) - (a.d ?? 999)) : [];
   const dBR = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
