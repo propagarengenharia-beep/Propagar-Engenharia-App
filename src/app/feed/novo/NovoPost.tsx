@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
-import { comprimir } from "@/lib/foto";
+import { comprimir, problemaVideo } from "@/lib/foto";
 import Mic from "../../solicitacoes/nova/Mic";
 
 type Anexo = { f: File; tipo: "foto" | "video"; url: string };
@@ -16,12 +16,12 @@ export default function NovoPost({ obras, obraInicial }: { obras: { id: string; 
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
-  function anexar(files: FileList | null) {
+  async function anexar(files: FileList | null) {
     if (!files) return;
     const novos: Anexo[] = [];
     for (const f of Array.from(files)) {
       const tipo = f.type.startsWith("video") ? "video" : "foto";
-      if (tipo === "video" && f.size > 50 * 1024 * 1024) { setErro("Vídeo muito grande (máx. 50 MB). Grave até 1 minuto."); continue; }
+      if (tipo === "video") { const p = await problemaVideo(f); if (p) { setErro(p); continue; } }
       novos.push({ f, tipo, url: URL.createObjectURL(f) });
     }
     setAnexos([...anexos, ...novos]);

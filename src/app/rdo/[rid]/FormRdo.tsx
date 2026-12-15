@@ -2,7 +2,7 @@
 import { avisar } from "@/lib/avisar";
 import { useEffect, useRef, useState } from "react";
 import { EVENTO, blobDoItem, enfileirar, listarFila, processarFila, tipoDoItem } from "@/lib/fila";
-import { LIMITE_VIDEO, extensaoVideo } from "@/lib/foto";
+import { extensaoVideo, problemaVideo } from "@/lib/foto";
 import { useRouter } from "next/navigation";
 import { rdoSt } from "@/lib/rdoStatus";
 import { criarClienteNavegador } from "@/lib/supabase/client";
@@ -80,12 +80,13 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
   async function enviarFotos(lista: FileList | null) {
     if (!lista?.length) return;
     setOcupado(true); setMsg(`Guardando ${lista.length} arquivo(s)…`);
-    const grandes: string[] = [];
+    const recusados: string[] = [];
     try {
       for (const f of Array.from(lista)) {
         const id = crypto.randomUUID();
         if (f.type.startsWith("video/")) {
-          if (f.size > LIMITE_VIDEO) { grandes.push(f.name); continue; }
+          const p = await problemaVideo(f);
+          if (p) { recusados.push(p); continue; }
           await enfileirar({ path: `rdo/${rdo.id}/${id}.${extensaoVideo(f)}`, blob: f, acao: { tipo: "rdo", rdo_id: rdo.id } });
         } else {
           const blob = await comprimir(f).catch(() => f); // se não der para reduzir, envia o original
@@ -96,7 +97,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
     if (arq.current) arq.current.value = "";
     if (gal.current) gal.current.value = "";
     setOcupado(false);
-    const aviso = grandes.length ? ` Vídeo acima de 50 MB não foi enviado (${grandes.join(", ")}): grave um vídeo mais curto.` : "";
+    const aviso = recusados.length ? ` Não enviado: ${recusados.join(" ")}` : "";
     setMsg("Enviando em segundo plano. Pode continuar o relatório; as fotos e vídeos aparecem aqui quando terminarem." + aviso);
     processarFila(sb).catch(() => {}); // sobe sem travar a tela; sem sinal, fica guardado no celular
   }
