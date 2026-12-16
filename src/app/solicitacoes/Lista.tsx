@@ -14,7 +14,7 @@ type Item = Sol & {
   obra: { nome: string; apto: string; end: string; resp: string; tel: string };
   itens: { nome: string; un: string; local: string; qtd: number }[];
   anexos: { tipo: string; url: string }[];
-  eventos: { id: string; status: string; em: string; por: string; foto: string; mapa: string; obs: string }[];
+  eventos: { id: string; status: string; em: string; por: string; foto: string; mapa: string; obs: string; mudancas: string[] }[];
 };
 
 const Cam = () => (
@@ -36,7 +36,7 @@ const gps = () => new Promise<{ lat: number; lng: number } | null>((ok) => {
 });
 const endCurto = (e: string) => e.replace(/,?\s*CEP\s*[\d-]+/i, "").replace(/,?\s*Brasília\/DF/i, "");
 
-export default function Lista({ lista, perfil, ver, destaque, logistica = false }: { lista: Item[]; perfil: string; ver: "abertos" | "feitos"; destaque: string; logistica?: boolean }) {
+export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica = false }: { lista: Item[]; eu?: string; perfil: string; ver: "abertos" | "feitos"; destaque: string; logistica?: boolean }) {
   const sb = criarClienteNavegador();
   const router = useRouter();
   const arq = useRef<HTMLInputElement>(null);
@@ -153,6 +153,9 @@ export default function Lista({ lista, perfil, ver, destaque, logistica = false 
           </div>
         )}
         {acoes(s)}
+        {!fim(s) && (s.criado_por === eu || ["diretor", "engenheiro", "logistica"].includes(perfil) || logistica) && (
+          <Link href={`/solicitacoes/editar?id=${s.id}`} className="meta" style={{ display: "inline-block", marginTop: 8, fontWeight: 700 }}>✎ Editar pedido</Link>
+        )}
         {s.status === "transito" && <MapaEntrega sid={s.id} />}
         {urg && !fim(s) && <button onClick={() => urgente(s, !s.urgente_em)} style={{ marginTop: 8, width: "100%", color: s.urgente_em ? "inherit" : "var(--bad)" }}>{s.urgente_em ? "Tirar urgência" : "Urgente"}</button>}
         <details style={{ marginTop: 8 }} open={destaque === s.id}>
@@ -164,6 +167,7 @@ export default function Lista({ lista, perfil, ver, destaque, logistica = false 
                 <div className="meta" style={{ fontSize: 13 }}>{horaBR(e.em)}{e.por ? ` · ${e.por}` : ""}{e.mapa && <> · <a href={e.mapa} target="_blank" rel="noopener">local</a></>}</div>
                 {e.foto && <a href={e.foto} target="_blank" rel="noopener"><img src={e.foto} alt="Foto" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, marginTop: 4 }} /></a>}
                 {e.obs && <div className="meta" style={{ fontSize: 13 }}>Obs.: {e.obs}</div>}
+                {e.mudancas.length > 0 && <ul className="meta" style={{ fontSize: 13, margin: "2px 0 0", paddingLeft: 18 }}>{e.mudancas.map((m, k) => <li key={k}>{m}</li>)}</ul>}
               </li>
             ))}
           </ol>
