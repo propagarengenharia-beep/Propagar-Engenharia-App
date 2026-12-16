@@ -12,8 +12,9 @@ export type ItemChk = {
 // Checklist da obra dentro do RDO (pedido do usuário 16/12/2026).
 // A pessoa escreve ou fala o que falta, a IA separa em itens, e cada RDO seguinte da mesma obra
 // mostra o que ainda está pendente, até tudo ser concluído. Serve muito na finalização da obra.
-export default function Checklist({ obraId, rdoId, itens: inicial, pode, diretor }: {
-  obraId: string; rdoId: string; itens: ItemChk[]; pode: boolean; diretor: boolean;
+// Também usado na Assistência técnica (assistId, sem RDO).
+export default function Checklist({ obraId, assistId, rdoId, itens: inicial, pode, diretor }: {
+  obraId?: string; assistId?: string; rdoId?: string; itens: ItemChk[]; pode: boolean; diretor: boolean;
 }) {
   const sb = criarClienteNavegador();
   const router = useRouter();
@@ -26,16 +27,16 @@ export default function Checklist({ obraId, rdoId, itens: inicial, pode, diretor
   const [msg, setMsg] = useState("");
 
   const pendentes = itens.filter((i) => !i.feitoEm);
-  const nesteRdo = itens.filter((i) => i.feitoEm && i.feitoRdo === rdoId);
-  const antes = itens.filter((i) => i.feitoEm && i.feitoRdo !== rdoId);
+  const nesteRdo = rdoId ? itens.filter((i) => i.feitoEm && i.feitoRdo === rdoId) : [];
+  const antes = itens.filter((i) => i.feitoEm && !(rdoId && i.feitoRdo === rdoId));
   const total = itens.length, feitos = total - pendentes.length;
   const pct = total ? Math.round((feitos / total) * 100) : 0;
 
   async function marcar(i: ItemChk) {
     if (!pode || editar) return;
     const feito = !i.feitoEm;
-    setItens((l) => l.map((x) => (x.id === i.id ? { ...x, feitoEm: feito ? new Date().toISOString() : null, feitoRdo: feito ? rdoId : null, feitoPor: feito ? "Você" : "" } : x)));
-    const r = await sb.from("obra_checklist").update(feito ? { feito_em: new Date().toISOString(), feito_rdo: rdoId } : { feito_em: null }).eq("id", i.id);
+    setItens((l) => l.map((x) => (x.id === i.id ? { ...x, feitoEm: feito ? new Date().toISOString() : null, feitoRdo: feito ? rdoId ?? null : null, feitoPor: feito ? "Você" : "" } : x)));
+    const r = await sb.from("obra_checklist").update(feito ? { feito_em: new Date().toISOString(), feito_rdo: rdoId ?? null } : { feito_em: null }).eq("id", i.id);
     if (r.error) { setMsg("Não salvou: " + r.error.message); setItens(inicial); return; }
     router.refresh();
   }
@@ -60,7 +61,7 @@ export default function Checklist({ obraId, rdoId, itens: inicial, pode, diretor
   async function adicionar() {
     if (!previa?.length) return;
     setOcupado(true); setMsg("");
-    const r = await sb.from("obra_checklist").insert(previa.map((texto) => ({ obra_id: obraId, texto, rdo_id: rdoId })));
+    const r = await sb.from("obra_checklist").insert(previa.map((texto) => (assistId ? { assist_id: assistId, texto } : { obra_id: obraId, texto, rdo_id: rdoId ?? null })));
     setOcupado(false);
     if (r.error) return setMsg("Não salvou: " + r.error.message);
     setPrevia(null); setTxt(""); router.refresh();
@@ -95,7 +96,7 @@ export default function Checklist({ obraId, rdoId, itens: inicial, pode, diretor
   return (
     <div className="card">
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <h3 style={{ margin: 0, flex: 1 }}>Checklist da obra</h3>
+        <h3 style={{ margin: 0, flex: 1 }}>{assistId ? "Checklist da assistência" : "Checklist da obra"}</h3>
         {pode && total > 0 && <button type="button" className="btn-mini" onClick={() => setEditar(!editar)}>{editar ? "Pronto" : "Editar"}</button>}
       </div>
       {total > 0 ? (
@@ -106,7 +107,7 @@ export default function Checklist({ obraId, rdoId, itens: inicial, pode, diretor
           </div>
         </>
       ) : (
-        <p className="meta" style={{ marginBottom: 0 }}>Lista do que falta fazer na obra. Ela passa de um relatório para o outro até tudo ficar pronto.</p>
+        <p className="meta" style={{ marginBottom: 0 }}>{assistId ? "Se precisar, faça uma lista do que tem para fazer nessa assistência e vá marcando o que ficou pronto." : "Lista do que falta fazer na obra. Ela passa de um relatório para o outro até tudo ficar pronto."}</p>
       )}
       {editar && <p className="meta">Toque no ✕ para apagar um item. {diretor ? "" : "Só dá para apagar os itens que você criou."}</p>}
 
@@ -117,7 +118,7 @@ export default function Checklist({ obraId, rdoId, itens: inicial, pode, diretor
       </>}
       {antes.length > 0 && (
         <details style={{ marginTop: 10 }}>
-          <summary className="btn-mini" style={{ listStyle: "none" }}>Concluídos antes ({antes.length})</summary>
+          <summary className="btn-mini" style={{ listStyle: "none" }}>{rdoId ? "Concluídos antes" : "Concluídos"} ({antes.length})</summary>
           {antes.map(linha)}
         </details>
       )}

@@ -91,11 +91,11 @@ export default async function Inicio() {
         );
       })}
       {assist.map((o) => (
-        <Link key={o.id} href={`/obras/${o.id}`} className="card obra" style={{ borderLeft: "5px solid var(--acc)" }}>
+        <Link key={o.id} href="/assistencia" className="card obra" style={{ borderLeft: "5px solid var(--acc)" }}>
           <Capa id={o.id} />
           <div style={{ flex: 1 }}>
             <h3>{o.nome}</h3>
-            <div className="meta">Relatórios e pedidos de assistência técnica{o.responsavel_nome ? ` · Resp.: ${o.responsavel_nome}` : ""}</div>
+            <div className="meta">Agora tem módulo próprio: fotos, comentários e checklist de cada assistência</div>
           </div>
         </Link>
       ))}
