@@ -25,7 +25,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   const mm = new Map((mats ?? []).map((m) => [m.id, m]));
   return (
     <main className="wrap">
-      <Link href={`/solicitacoes?d=${id}`} className="meta">‹ Voltar para o pedido</Link>
+      <Link href={`/solicitacoes?d=${id}`} className="voltar"><span aria-hidden>‹</span> Voltar para o pedido</Link>
       <h2>Editar {TIPO_NOME[s.tipo as keyof typeof TIPO_NOME].toLowerCase()} nº {s.num}</h2>
       <EditarPedido
         pedido={{ id: s.id, tipo: s.tipo, obra_id: s.obra_id, precisa_ate: s.precisa_ate, obs: s.obs ?? "", saiu: s.tipo === "material" && ["separacao", "compra", "transito"].includes(s.status) }}

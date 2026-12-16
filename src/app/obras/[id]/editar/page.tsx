@@ -18,7 +18,7 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
   if (!o) notFound();
   return (
     <main className="wrap">
-      <Link href={`/obras/${id}`} className="meta">‹ Voltar para a obra</Link>
+      <Link href={`/obras/${id}`} className="voltar"><span aria-hidden>‹</span> Voltar para a obra</Link>
       <h2>Editar obra {String(o.numero).padStart(2, "0")}</h2>
       <EditarObra obra={o} engenheiros={(engs ?? []).map((e) => e.nome).filter(Boolean)} />
     </main>
