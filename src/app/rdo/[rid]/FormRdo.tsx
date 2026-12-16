@@ -6,6 +6,7 @@ import { extensaoVideo, problemaVideo } from "@/lib/foto";
 import { useRouter } from "next/navigation";
 import { rdoSt } from "@/lib/rdoStatus";
 import { criarClienteNavegador } from "@/lib/supabase/client";
+import Visualizador from "@/lib/Visualizador";
 
 type Mao = { funcao: string; qtd: number };
 type Props = {
@@ -55,6 +56,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
   const edita = podeEditar && (rdo.status !== "aprovado");
 
   // Fotos guardadas no celular que ainda não subiram (sem sinal)
+  const [vis, setVis] = useState<number | null>(null); // foto aberta em tela cheia
   const [pend, setPend] = useState<{ id: string; url: string; video: boolean }[]>([]);
   useEffect(() => {
     let urls: string[] = [];
@@ -134,12 +136,13 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
 
   return (
     <>
+      {vis !== null && <Visualizador midias={fotos.map((f) => ({ tipo: f.video ? "video" : "foto", url: f.url }))} inicial={vis} fechar={() => setVis(null)} />}
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Fotos e vídeos ({fotos.length + pend.length})</h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
-          {fotos.map((f) => f.video
+          {fotos.map((f, k) => f.video
             ? <video key={f.id} src={f.url} controls playsInline preload="metadata" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8, background: "#000" }} />
-            : <a key={f.id} href={f.url} target="_blank" rel="noopener"><img src={f.url} alt="Foto do RDO" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8 }} /></a>)}
+            : <button key={f.id} type="button" onClick={() => setVis(k)} aria-label={`Abrir foto ${k + 1} em tela cheia`} style={{ padding: 0, border: 0, minHeight: 0, background: "none", borderRadius: 8, overflow: "hidden" }}><img src={f.url} alt="Foto do RDO" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8, display: "block" }} /></button>)}
           {pend.map((f) => (
             <div key={f.id} style={{ position: "relative" }}>
               {f.video

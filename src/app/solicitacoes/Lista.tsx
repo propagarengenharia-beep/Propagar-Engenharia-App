@@ -8,6 +8,7 @@ import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
+import Visualizador, { type MidiaVis } from "@/lib/Visualizador";
 import { TIPO_NOME, ST_NOME, stNome, fim, cor, dataBR, horaBR, type Sol } from "@/lib/solic";
 
 type Item = Sol & {
@@ -40,6 +41,10 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
   const sb = criarClienteNavegador();
   const router = useRouter();
   const arq = useRef<HTMLInputElement>(null);
+  const [vis, setVis] = useState<{ m: MidiaVis[]; k: number } | null>(null);
+  // Todas as fotos do pedido (anexos + fotos das etapas) para ver em tela cheia, arrastando para o lado
+  const galeria = (s: Item) => [...s.anexos.map((a) => ({ tipo: a.tipo, url: a.url })), ...s.eventos.filter((e) => e.foto).map((e) => ({ tipo: "foto", url: e.foto as string }))];
+  const abrir = (s: Item, url: string) => { const m = galeria(s); setVis({ m, k: Math.max(0, m.findIndex((x) => x.url === url)) }); };
   const [alvo, setAlvo] = useState<{ id: string; st: string } | null>(null);
   const [nota, setNota] = useState(""); // observação opcional ao finalizar com foto
   const [msg, setMsg] = useState("");
@@ -149,7 +154,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
             {s.anexos.map((a, k) => a.tipo === "video"
               ? <video key={k} src={a.url} controls playsInline preload="metadata" style={{ width: 220, maxWidth: "100%", borderRadius: 8, background: "#000" }} />
-              : <a key={k} href={a.url} target="_blank" rel="noopener"><img src={a.url} alt={"Foto " + (k + 1) + " do pedido"} style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} /></a>)}
+              : <button key={k} type="button" onClick={() => abrir(s, a.url)} aria-label={"Abrir foto " + (k + 1) + " em tela cheia"} style={{ padding: 0, border: 0, minHeight: 0, background: "none" }}><img src={a.url} alt={"Foto " + (k + 1) + " do pedido"} style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, display: "block" }} /></button>)}
           </div>
         )}
         {acoes(s)}
@@ -165,7 +170,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
               <li key={e.id} style={{ borderLeft: "2px solid var(--line)", paddingLeft: 10, marginBottom: 8 }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{s.tipo === "organizacao" && e.status === "concluido" ? "Organizado" : ST_NOME[e.status] ?? e.status}</div>
                 <div className="meta" style={{ fontSize: 13 }}>{horaBR(e.em)}{e.por ? ` · ${e.por}` : ""}</div>{e.mapa && <a href={e.mapa} target="_blank" rel="noopener" className="btn-mini" style={{ marginTop: 4, minHeight: 38, fontSize: 14 }}>📍 Ver local</a>}
-                {e.foto && <a href={e.foto} target="_blank" rel="noopener"><img src={e.foto} alt="Foto" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, marginTop: 4 }} /></a>}
+                {e.foto && <button type="button" onClick={() => abrir(s, e.foto as string)} aria-label="Abrir foto em tela cheia" style={{ padding: 0, border: 0, minHeight: 0, background: "none", display: "block" }}><img src={e.foto} alt="Foto" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, marginTop: 4, display: "block" }} /></button>}
                 {e.obs && <div className="meta" style={{ fontSize: 13 }}>Obs.: {e.obs}</div>}
                 {e.mudancas.length > 0 && <ul className="meta" style={{ fontSize: 13, margin: "2px 0 0", paddingLeft: 18 }}>{e.mudancas.map((m, k) => <li key={k}>{m}</li>)}</ul>}
               </li>
@@ -184,6 +189,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
 
   return (
     <>
+      {vis && <Visualizador midias={vis.m} inicial={vis.k} fechar={() => setVis(null)} />}
       <input ref={arq} type="file" accept="image/*" capture="environment" hidden onChange={(e) => comFoto(e.target.files)} />
       <div className="abas">
         <Link href="/solicitacoes" className={ver === "abertos" ? "on" : ""}>Em aberto ({abertos.length})</Link>

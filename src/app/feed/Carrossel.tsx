@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import Visualizador from "@/lib/Visualizador";
 
 type Midia = { tipo: string; url: string };
 
@@ -7,6 +8,7 @@ type Midia = { tipo: string; url: string };
 export default function Carrossel({ midias, nome }: { midias: Midia[]; nome: string }) {
   const caixa = useRef<HTMLDivElement>(null);
   const [atual, setAtual] = useState(0);
+  const [vis, setVis] = useState<number | null>(null);
   const varias = midias.length > 1;
   function rolou() {
     const el = caixa.current;
@@ -18,11 +20,12 @@ export default function Carrossel({ midias, nome }: { midias: Midia[]; nome: str
   }
   return (
     <div style={{ position: "relative" }}>
+      {vis !== null && <Visualizador midias={midias} inicial={vis} fechar={() => setVis(null)} />}
       <div ref={caixa} onScroll={varias ? rolou : undefined} style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", gap: 2, background: "#000", scrollbarWidth: "none" }}>
         {midias.map((m, k) => m.tipo === "video"
           ? <video key={k} src={m.url} controls playsInline preload="metadata" style={{ flex: "0 0 100%", width: "100%", maxHeight: 520, scrollSnapAlign: "start" }} />
           // eslint-disable-next-line @next/next/no-img-element
-          : <img key={k} src={m.url} alt={`Foto ${k + 1} de ${midias.length} · ${nome}`} loading="lazy" style={{ flex: "0 0 100%", width: "100%", maxHeight: 520, objectFit: "cover", scrollSnapAlign: "start" }} />)}
+          : <img key={k} src={m.url} alt={`Foto ${k + 1} de ${midias.length} · ${nome}`} loading="lazy" onClick={() => setVis(k)} style={{ flex: "0 0 100%", width: "100%", maxHeight: 520, objectFit: "cover", scrollSnapAlign: "start", cursor: "zoom-in" }} />)}
       </div>
       {varias && (
         <>

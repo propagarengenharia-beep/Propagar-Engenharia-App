@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
+import Visualizador from "@/lib/Visualizador";
 
 export type Registro = { id: string; em: string; texto: string; autor: string; meu: boolean; midias: { tipo: "foto" | "video"; url: string }[] };
 
@@ -10,6 +11,8 @@ export default function Historico({ registros, diretor }: { registros: Registro[
   const router = useRouter();
   const [apagar, setApagar] = useState("");
   const [msg, setMsg] = useState("");
+  const [vis, setVis] = useState<number | null>(null);
+  const todas = registros.flatMap((r) => r.midias); // todas as fotos da assistência, para arrastar entre elas
   const quando = (d: string) => new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", "");
 
   async function remover(id: string) {
@@ -22,6 +25,7 @@ export default function Historico({ registros, diretor }: { registros: Registro[
 
   return (
     <div className="card">
+      {vis !== null && <Visualizador midias={todas} inicial={vis} fechar={() => setVis(null)} />}
       <h3 style={{ marginTop: 0 }}>Histórico ({registros.length})</h3>
       {!registros.length && <p className="meta" style={{ marginBottom: 0 }}>Nenhum registro ainda. Use o Novo registro para colocar fotos e comentários.</p>}
       {registros.map((r) => (
@@ -35,7 +39,7 @@ export default function Historico({ registros, diretor }: { registros: Registro[
               {r.midias.map((m, k) => m.tipo === "video"
                 ? <video key={k} src={m.url} controls playsInline preload="metadata" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8, background: "#000" }} />
                 // eslint-disable-next-line @next/next/no-img-element
-                : <a key={k} href={m.url} target="_blank" rel="noopener"><img src={m.url} alt={"Foto " + (k + 1)} loading="lazy" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8, display: "block" }} /></a>)}
+                : <button key={k} type="button" onClick={() => setVis(todas.indexOf(m))} aria-label={"Abrir foto " + (k + 1) + " em tela cheia"} style={{ padding: 0, border: 0, minHeight: 0, background: "none" }}><img src={m.url} alt={"Foto " + (k + 1)} loading="lazy" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 8, display: "block" }} /></button>)}
             </div>
           )}
           {(r.meu || diretor) && <button type="button" onClick={() => remover(r.id)} className="btn-mini" style={{ marginTop: 8, minHeight: 40, fontSize: 14, color: apagar === r.id ? "var(--bad)" : undefined }}>{apagar === r.id ? "Toque de novo para apagar" : "Apagar registro"}</button>}
