@@ -12,7 +12,7 @@ import Avatar from "../Avatar";
 export const dynamic = "force-dynamic";
 
 // Feed das obras, estilo rede social: o mais novo em cima, rolando para o histórico.
-// Junta RDOs enviados/aprovados, movimentos das solicitações e atividades concluídas.
+// Junta RDOs aprovados, movimentos das solicitações e atividades concluídas.
 type Midia = { tipo: string; url: string };
 type Post = {
   chave: string; autorId: string | null; em: string; obra: string; obraNome: string; autor: string; titulo: string;
@@ -36,9 +36,9 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   // "dia" pula direto para aquele dia (fim do dia em Brasília)
   const antes = dia ? new Date(new Date(dia + "T00:00:00-03:00").getTime() + 86400e3).toISOString() : antesQ || new Date(Date.now() + 60e3).toISOString();
 
-  // RDOs (enviados ou aprovados), pela hora do envio
-  let qr = sb.from("rdos").select("id,obra_id,data,status,ocorrencias,mao_de_obra,clima,criado_por,criado_em,enviado_por,enviado_em,aprovado_por")
-    .neq("status", "rascunho").not("enviado_em", "is", null).lt("enviado_em", antes).order("enviado_em", { ascending: false }).limit(POR_PAGINA);
+  // RDOs: só APROVADOS (pedido do usuário 16/12), pela hora da aprovação
+  let qr = sb.from("rdos").select("id,obra_id,data,status,ocorrencias,mao_de_obra,clima,criado_por,criado_em,enviado_por,enviado_em,aprovado_por,aprovado_em")
+    .eq("status", "aprovado").not("aprovado_em", "is", null).lt("aprovado_em", antes).order("aprovado_em", { ascending: false }).limit(POR_PAGINA);
   if (obra) qr = qr.eq("obra_id", obra);
   // Movimentos das solicitações
   let qs = sb.from("solicitacao_eventos").select("id,solicitacao_id,status,em,por,foto_path,lat,lng, solicitacoes!inner(num,tipo,obra_id,obs,anexos)")
@@ -93,9 +93,9 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
     const midias = (fotos ?? []).filter((f) => f.rdo_id === r.id).map((f) => ({ tipo: eVideo(f.path) ? "video" : "foto", url: url.get(f.path) ?? "" })).filter((m) => m.url);
     if (!midias.length) continue;
     posts.push({
-      chave: "r" + r.id, autorId: r.enviado_por ?? r.criado_por, em: r.enviado_em!, obra: r.obra_id, obraNome: nomeObra.get(r.obra_id) ?? r.obra_id,
+      chave: "r" + r.id, autorId: r.enviado_por ?? r.criado_por, em: r.aprovado_em!, obra: r.obra_id, obraNome: nomeObra.get(r.obra_id) ?? r.obra_id,
       autor: nomePes.get(r.enviado_por ?? r.criado_por) ?? "", titulo: `Relatório do dia ${new Date(r.data + "T12:00:00").toLocaleDateString("pt-BR")}`,
-      midias, link: diretoria ? `/rdo/${r.id}` : undefined, selo: r.status === "aprovado" ? "Aprovado" : r.status === "enviado" ? "Revisar" : "Preenchendo",
+      midias, link: diretoria ? `/rdo/${r.id}` : undefined, selo: "Aprovado",
     });
   }
   for (const e of evs ?? []) {
@@ -134,7 +134,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
           Mostrando {obra ? <b>{nomeObra.get(obra) ?? obra}</b> : "todas as obras"}{dia ? ` até ${dia.split("-").reverse().join("/")}` : ""} <Link href="/feed" className="btn-mini" style={{ marginLeft: 6 }}>Ver tudo</Link>
         </p>
       )}
-      {!pagina.length && <p className="meta">Nada registrado {dia || antesQ ? "até esse dia" : "ainda"}. Os RDOs enviados, entregas e pedidos aparecem aqui.</p>}
+      {!pagina.length && <p className="meta">Nada registrado {dia || antesQ ? "até esse dia" : "ainda"}. As fotos dos RDOs aprovados, entregas e pedidos aparecem aqui.</p>}
       {pagina.map((p) => {
         return (
           <div key={p.chave}>
