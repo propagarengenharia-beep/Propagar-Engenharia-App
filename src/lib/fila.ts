@@ -16,7 +16,7 @@ export type ItemFila = {
   tentativas: number;
   acao:
     | { tipo: "rdo"; rdo_id: string }
-    | { tipo: "etapa"; sid: string; st: string; lat: number | null; lng: number | null };
+    | { tipo: "etapa"; sid: string; st: string; lat: number | null; lng: number | null; nota?: string };
 };
 
 const DB = "propagar-fila", LOJA = "itens";
@@ -88,7 +88,7 @@ export async function processarFila(sb: SupabaseClient): Promise<number> {
           if (r.error) throw new Error(r.error.message);
         } else {
           const a = it.acao;
-          const r = await sb.rpc("avancar_solicitacao", { sid: a.sid, novo: a.st, foto: it.path, plat: a.lat, plng: a.lng });
+          const r = await sb.rpc("avancar_solicitacao", { sid: a.sid, novo: a.st, foto: it.path, plat: a.lat, plng: a.lng, ...(a.nota?.trim() ? { nota: a.nota.trim() } : {}) });
           if (r.error) throw new Error(r.error.message);
           avisar("solicitacao", a.sid);
         }

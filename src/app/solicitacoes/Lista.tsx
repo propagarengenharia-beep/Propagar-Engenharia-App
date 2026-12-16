@@ -3,6 +3,7 @@ import { avisar } from "@/lib/avisar";
 import { enfileirar, listarFila, processarFila } from "@/lib/fila";
 import { iniciarRastreio, pararRastreio } from "@/lib/rastreio";
 import MapaEntrega from "./MapaEntrega";
+import Mic from "./nova/Mic";
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,7 +14,7 @@ type Item = Sol & {
   obra: { nome: string; apto: string; end: string; resp: string; tel: string };
   itens: { nome: string; un: string; local: string; qtd: number }[];
   anexos: { tipo: string; url: string }[];
-  eventos: { id: string; status: string; em: string; por: string; foto: string; mapa: string }[];
+  eventos: { id: string; status: string; em: string; por: string; foto: string; mapa: string; obs: string }[];
 };
 
 const Cam = () => (
@@ -40,6 +41,7 @@ export default function Lista({ lista, perfil, ver, destaque, logistica = false 
   const router = useRouter();
   const arq = useRef<HTMLInputElement>(null);
   const [alvo, setAlvo] = useState<{ id: string; st: string } | null>(null);
+  const [nota, setNota] = useState(""); // observação opcional ao finalizar com foto
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const logis = ["diretor", "logistica"].includes(perfil) || logistica;
@@ -66,9 +68,10 @@ export default function Lista({ lista, perfil, ver, destaque, logistica = false 
     const loc = await gps();
     const path = `solicitacoes/${alvo.id}/${crypto.randomUUID()}.jpg`;
     try {
-      await enfileirar({ path, blob: await comprimir(files[0]), acao: { tipo: "etapa", sid: alvo.id, st: alvo.st, lat: loc?.lat ?? null, lng: loc?.lng ?? null } });
+      await enfileirar({ path, blob: await comprimir(files[0]), acao: { tipo: "etapa", sid: alvo.id, st: alvo.st, lat: loc?.lat ?? null, lng: loc?.lng ?? null, nota: nota.trim() } });
     } catch (e) { setOcupado(false); return setMsg("Não consegui guardar a foto: " + (e as Error).message); }
     if (arq.current) arq.current.value = "";
+    setNota("");
     setMsg("Enviando foto…");
     await processarFila(sb);
     const ficou = (await listarFila()).some((i) => i.path === path);
@@ -82,8 +85,21 @@ export default function Lista({ lista, perfil, ver, destaque, logistica = false 
     const r = await sb.rpc("marcar_urgente", { sid: s.id, urgente: v });
     if (r.error) setMsg("Erro: " + r.error.message); else { if (v) avisar("urgente", s.id); router.refresh(); }
   }
-  const fotoBtn = (s: Item, st: string, rot: string) => (
-    <button disabled={ocupado} onClick={() => { setAlvo({ id: s.id, st }); arq.current?.click(); }}
+  // Ao finalizar com foto: primeiro abre a observação (opcional, escrita ou falada) e depois a câmera
+  const fotoBtn = (s: Item, st: string, rot: string) => alvo?.id === s.id && alvo.st === st ? (
+    <div style={{ border: "2px solid #2e9e5b", borderRadius: 12, padding: 10, marginTop: 8 }}>
+      <label htmlFor={"nota-" + s.id} style={{ fontWeight: 700 }}>Alguma observação? (opcional)</label>
+      <p className="meta" style={{ margin: "2px 0 6px" }}>Ex.: faltou 1 saco de argamassa, entrego amanhã.</p>
+      <Mic valor={nota} mudar={setNota} rotulo="Falar a observação" />
+      <textarea id={"nota-" + s.id} rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Escreva ou toque em Falar a observação" />
+      <button disabled={ocupado} onClick={() => arq.current?.click()}
+        style={{ width: "100%", minHeight: 64, fontSize: 17, fontWeight: 700, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 8, background: "#2e9e5b", borderColor: "#2e9e5b", color: "#000" }}>
+        <Cam />Tirar foto e finalizar
+      </button>
+      <button disabled={ocupado} onClick={() => { setAlvo(null); setNota(""); }} className="meta" style={{ border: 0, background: "none", width: "100%", marginTop: 4 }}>Cancelar</button>
+    </div>
+  ) : (
+    <button disabled={ocupado} onClick={() => { setAlvo({ id: s.id, st }); setNota(""); }}
       style={{ width: "100%", minHeight: 64, fontSize: 17, fontWeight: 700, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 8, background: "#2e9e5b", borderColor: "#2e9e5b", color: "#000" }}>
       <Cam />{rot}
     </button>
@@ -124,6 +140,11 @@ export default function Lista({ lista, perfil, ver, destaque, logistica = false 
         </div>
         {s.itens.length > 0 && <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>{s.itens.map((i, k) => <li key={k}>{i.qtd} {i.un} · {i.nome}{logis || rua ? <span className="meta"> ({i.local})</span> : null}</li>)}</ul>}
         {s.obs && <p style={{ margin: "8px 0 0" }}>{s.obs}</p>}
+        {s.eventos.filter((e) => e.obs).map((e) => (
+          <p key={"o" + e.id} style={{ margin: "8px 0 0", padding: "6px 8px", background: "#fff6d6", borderRadius: 8, fontSize: 14 }}>
+            <b>Observação ({(s.tipo === "organizacao" && e.status === "concluido" ? "Organizado" : ST_NOME[e.status] ?? e.status).toLowerCase()}{e.por ? `, ${e.por}` : ""}):</b> {e.obs}
+          </p>
+        ))}
         {s.anexos.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
             {s.anexos.map((a, k) => a.tipo === "video"
@@ -142,6 +163,7 @@ export default function Lista({ lista, perfil, ver, destaque, logistica = false 
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{s.tipo === "organizacao" && e.status === "concluido" ? "Organizado" : ST_NOME[e.status] ?? e.status}</div>
                 <div className="meta" style={{ fontSize: 13 }}>{horaBR(e.em)}{e.por ? ` · ${e.por}` : ""}{e.mapa && <> · <a href={e.mapa} target="_blank" rel="noopener">local</a></>}</div>
                 {e.foto && <a href={e.foto} target="_blank" rel="noopener"><img src={e.foto} alt="Foto" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, marginTop: 4 }} /></a>}
+                {e.obs && <div className="meta" style={{ fontSize: 13 }}>Obs.: {e.obs}</div>}
               </li>
             ))}
           </ol>
