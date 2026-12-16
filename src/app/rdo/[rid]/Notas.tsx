@@ -49,7 +49,7 @@ export default function Notas({ rdoId, tipo, notas, pode, diretor }: { rdoId: st
             <b>{n.autor}</b><span className="meta" style={{ fontSize: 13, whiteSpace: "nowrap" }}>{quando(n.em)}</span>
           </div>
           <div style={{ whiteSpace: "pre-wrap", marginTop: 2 }}>{n.texto}</div>
-          {(n.meu || diretor) && <button type="button" onClick={() => remover(n.id)} className="meta" style={{ border: 0, background: "none", padding: 0, minHeight: 0, marginTop: 4, fontSize: 12, color: apagar === n.id ? "var(--bad)" : undefined }}>{apagar === n.id ? "Toque de novo para apagar" : "apagar"}</button>}
+          {(n.meu || diretor) && <button type="button" onClick={() => remover(n.id)} className="btn-mini" style={{ marginTop: 6, minHeight: 38, fontSize: 13, color: apagar === n.id ? "var(--bad)" : undefined }}>{apagar === n.id ? "Toque de novo para apagar" : "apagar"}</button>}
         </div>
       ))}
       {pode && (

@@ -70,7 +70,7 @@ export default function EditarPedido({ pedido, linhasIni, obras, mats }: {
                 <input aria-label={"Quantidade de " + l.nome} type="number" min={0} step="any" inputMode="decimal" value={l.qtd}
                   onChange={(e) => setLinhas(linhas.map((x) => (x === l ? { ...x, qtd: Number(e.target.value) } : x)))} style={{ width: 76, minHeight: 40 }} />
                 <span style={{ flex: 1 }}>{l.un} · {l.nome}{l.novo && <span className="meta"> (comprar)</span>}</span>
-                <button onClick={() => setLinhas(linhas.filter((x) => x !== l))} style={{ minHeight: 36, padding: "0 10px" }}>tirar</button>
+                <button onClick={() => setLinhas(linhas.filter((x) => x !== l))} className="btn-mini">tirar</button>
               </li>
             ))}
           </ul>

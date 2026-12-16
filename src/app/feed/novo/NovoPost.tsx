@@ -77,7 +77,7 @@ export default function NovoPost({ obras, obraInicial }: { obras: { id: string; 
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {a.tipo === "foto" ? <img src={a.url} alt={"Foto " + (k + 1)} style={{ width: 100, height: 100, objectFit: "cover", borderRadius: 8 }} />
                 : <video src={a.url} muted playsInline style={{ width: 100, height: 100, objectFit: "cover", borderRadius: 8, background: "#000" }} />}
-              <button type="button" aria-label="Remover" onClick={() => setAnexos(anexos.filter((x) => x !== a))} style={{ position: "absolute", top: 2, right: 2, minHeight: 28, width: 28, padding: 0, borderRadius: 14 }}>✕</button>
+              <button type="button" aria-label="Remover" onClick={() => setAnexos(anexos.filter((x) => x !== a))} style={{ position: "absolute", top: 2, right: 2, minHeight: 40, width: 40, padding: 0, borderRadius: 20, fontSize: 18, background: "rgba(0,0,0,.65)", color: "#fff", border: 0 }}>✕</button>
             </div>
           ))}
         </div>

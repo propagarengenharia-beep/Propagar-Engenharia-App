@@ -24,11 +24,11 @@ export default function ApagarPost({ id }: { id: string }) {
     router.refresh();
   }
 
-  if (!conf) return <button type="button" onClick={() => setConf(true)} aria-label="Apagar post" title="Apagar post" style={{ background: "none", border: 0, fontSize: 20, padding: "4px 6px", cursor: "pointer", color: "var(--mut, #777)" }}>⋯</button>;
+  if (!conf) return <button type="button" onClick={() => setConf(true)} aria-label="Apagar post" title="Apagar post" style={{ background: "none", border: 0, fontSize: 24, minHeight: 44, minWidth: 44, padding: 0, cursor: "pointer", color: "var(--mut, #777)" }}>⋯</button>;
   return (
     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-      <button type="button" onClick={apagar} disabled={indo} style={{ background: "#c0392b", color: "#fff", border: 0, borderRadius: 8, padding: "6px 10px", fontWeight: 700, fontSize: 13 }}>{indo ? "Apagando…" : "Apagar post"}</button>
-      <button type="button" onClick={() => setConf(false)} style={{ background: "none", border: "1px solid var(--line)", borderRadius: 8, padding: "6px 10px", fontSize: 13 }}>Cancelar</button>
+      <button type="button" onClick={apagar} disabled={indo} className="btn-mini" style={{ background: "#c0392b", color: "#fff", borderColor: "#c0392b" }}>{indo ? "Apagando…" : "Apagar post"}</button>
+      <button type="button" onClick={() => setConf(false)} className="btn-mini">Cancelar</button>
       {erro && <span className="meta" style={{ color: "#c0392b" }}>{erro}</span>}
     </div>
   );

@@ -42,7 +42,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   };
   const dBR = (d: string) => d.split("-").reverse().join("/");
   const chip = (s: string, rot: string, n: number, cor?: string) => (
-    <Link href={url({ st: s })} replace style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 999, textDecoration: "none", fontSize: 14, whiteSpace: "nowrap",
+    <Link href={url({ st: s })} replace style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 14px", minHeight: 42, borderRadius: 999, textDecoration: "none", fontSize: 14, whiteSpace: "nowrap",
       border: "1px solid " + (st === s ? "var(--ink)" : "var(--line)"), fontWeight: st === s ? 700 : 500, color: "inherit", background: st === s ? "var(--card)" : "transparent" }}>
       {cor && <span style={{ width: 12, height: 12, borderRadius: 999, background: cor }} />}{rot} ({n.toLocaleString("pt-BR")})
     </Link>

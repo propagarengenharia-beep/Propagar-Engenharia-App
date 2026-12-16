@@ -126,7 +126,7 @@ export default function Reuniao({ notas, obras }: { notas: Nota[]; obras: { id: 
                 <div key={n.id} style={{ borderTop: "1px solid var(--line)", padding: "8px 0" }}>
                   <div style={{ whiteSpace: "pre-wrap" }}>{n.texto}</div>
                   {n.decisao && <div style={{ marginTop: 4 }}><b>Decisão:</b> {n.decisao}</div>}
-                  <div className="meta">{n.obra_id ? nomeObra(n.obra_id) + " · " : ""}{n.autor} <button onClick={() => reabrir(n)} style={{ minHeight: 30, padding: "0 8px", marginLeft: 6 }}>voltar para a pauta</button></div>
+                  <div className="meta">{n.obra_id ? nomeObra(n.obra_id) + " · " : ""}{n.autor} <button onClick={() => reabrir(n)} className="btn-mini" style={{ marginLeft: 6, marginTop: 4 }}>voltar para a pauta</button></div>
                 </div>
               ))}
             </div>

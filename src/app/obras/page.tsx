@@ -50,20 +50,20 @@ export default async function Inicio() {
           <h3 style={{ marginTop: 0 }}>Para fazer hoje</h3>
           {paraAprovar.length > 0 && <>
             <div className="meta" style={{ fontWeight: 700, marginTop: 4 }}>RDO esperando sua aprovação ({paraAprovar.length})</div>
-            {paraAprovar.map((r) => <Link key={r.id} href={`/rdo/${r.id}`} style={{ display: "block", padding: "8px 0", borderBottom: "1px solid var(--line)" }}>{nomeObra.get(r.obra_id) ?? r.obra_id} · {dBR(r.data)} <b style={{ float: "right" }}>Aprovar ›</b></Link>)}
+            {paraAprovar.map((r) => <Link key={r.id} href={`/rdo/${r.id}`} className="linha-link">{nomeObra.get(r.obra_id) ?? r.obra_id} · {dBR(r.data)} <b className="dir">Aprovar ›</b></Link>)}
           </>}
           {meusRascunhos.length > 0 && <>
             <div className="meta" style={{ fontWeight: 700, marginTop: 10 }}>RDO começado e não enviado ({meusRascunhos.length})</div>
-            {meusRascunhos.map((r) => <Link key={r.id} href={`/rdo/${r.id}`} style={{ display: "block", padding: "8px 0", borderBottom: "1px solid var(--line)" }}>{nomeObra.get(r.obra_id) ?? r.obra_id} · {dBR(r.data)} <b style={{ float: "right" }}>Terminar ›</b></Link>)}
+            {meusRascunhos.map((r) => <Link key={r.id} href={`/rdo/${r.id}`} className="linha-link">{nomeObra.get(r.obra_id) ?? r.obra_id} · {dBR(r.data)} <b className="dir">Terminar ›</b></Link>)}
           </>}
           {(atrasados ?? []).length > 0 && <>
             <div className="meta" style={{ fontWeight: 700, marginTop: 10, color: "var(--bad)" }}>Pedidos atrasados ({(atrasados ?? []).length})</div>
-            {(atrasados ?? []).map((x) => <Link key={x.id} href={`/solicitacoes?d=${x.id}`} style={{ display: "block", padding: "8px 0", borderBottom: "1px solid var(--line)" }}><span style={{ color: "var(--bad)" }}>●</span> {TIPO_NOME[x.tipo as keyof typeof TIPO_NOME]} nº {x.num} · {nomeObra.get(x.obra_id) ?? x.obra_id} <span className="meta">· era até {dBR(x.precisa_ate)}</span></Link>)}
+            {(atrasados ?? []).map((x) => <Link key={x.id} href={`/solicitacoes?d=${x.id}`} className="linha-link"><span style={{ color: "var(--bad)" }}>●</span> {TIPO_NOME[x.tipo as keyof typeof TIPO_NOME]} nº {x.num} · {nomeObra.get(x.obra_id) ?? x.obra_id} <span className="meta">· era até {dBR(x.precisa_ate)}</span></Link>)}
           </>}
           {semRdo.length > 0 && <>
             <div className="meta" style={{ fontWeight: 700, marginTop: 10 }}>Obras sem RDO há 3 dias ou mais ({semRdo.length})</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-              {semRdo.map(({ o, d }) => <Link key={o.id} href={`/obras/${o.id}`} className="meta" style={{ border: "1px solid var(--line)", borderRadius: 999, padding: "4px 10px", textDecoration: "none" }}>{o.nome.replace(/ · .*/, "")} · {d === null ? "sem RDO" : `${d} dias`}</Link>)}
+              {semRdo.map(({ o, d }) => <Link key={o.id} href={`/obras/${o.id}`} className="btn-mini" style={{ fontSize: 14 }}>{o.nome.replace(/ · .*/, "")} · {d === null ? "sem RDO" : `${d} dias`}</Link>)}
             </div>
           </>}
         </div>
