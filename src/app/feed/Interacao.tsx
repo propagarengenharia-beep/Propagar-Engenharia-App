@@ -53,14 +53,14 @@ export default function Interacao({ post, obra, autorPost, curtidas, curti, quem
         </button>
       </div>
       {n > 0 && quem.length > 0 && <div className="meta" style={{ fontSize: 13 }}>Curtido por {quem.slice(0, 3).join(", ")}{n > 3 ? ` e mais ${n - 3}` : ""}</div>}
-      {coms.length > 2 && !todos && <button type="button" className="meta" onClick={() => setTodos(true)} style={{ border: 0, background: "none", padding: 0, minHeight: 32 }}>Ver os {coms.length} comentários</button>}
+      {coms.length > 2 && !todos && <button type="button" className="btn-mini" onClick={() => setTodos(true)} style={{ marginTop: 6 }}>Ver os {coms.length} comentários</button>}
       {vis.map((c) => (
         <div key={c.id} style={{ fontSize: 15, marginTop: 6, display: "flex", gap: 8, alignItems: "flex-start" }}>
           <Avatar nome={c.autor} url={c.foto} tam={26} />
           <div style={{ flex: 1 }}>
           <b>{c.autor}</b> <span style={{ whiteSpace: "pre-wrap" }}>{c.texto}</span>
           <span className="meta" style={{ fontSize: 12 }}> · {hora(c.em)}</span>
-          {c.meu && <button type="button" onClick={() => apagar(c)} className="meta" style={{ border: 0, background: "none", padding: "0 6px", minHeight: 28, fontSize: 12 }}>apagar</button>}
+          {c.meu && <button type="button" onClick={() => apagar(c)} className="btn-mini" style={{ minHeight: 36, fontSize: 13, marginLeft: 6, padding: "0 10px" }}>apagar</button>}
           </div>
         </div>
       ))}

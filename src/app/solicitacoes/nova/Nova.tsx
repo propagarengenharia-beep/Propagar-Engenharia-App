@@ -154,7 +154,7 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
           {linhas.length > 0 && (
             <ul style={{ paddingLeft: 20 }}>
               {linhas.map((l) => (
-                <li key={l.material_id} style={{ marginBottom: 6 }}><input aria-label={"Quantidade de " + l.nome} type="number" min={1} inputMode="decimal" value={l.qtd} onChange={(e) => setLinhas(linhas.map((x) => (x === l ? { ...x, qtd: +e.target.value } : x)))} style={{ width: 70, display: "inline-block", minHeight: 36 }} /> {l.un} · {l.nome}{l.novo && <span className="meta"> (comprar)</span>} <button onClick={() => setLinhas(linhas.filter((x) => x !== l))} style={{ minHeight: 32, padding: "0 8px" }}>remover</button></li>
+                <li key={l.material_id} style={{ marginBottom: 6 }}><input aria-label={"Quantidade de " + l.nome} type="number" min={1} inputMode="decimal" value={l.qtd} onChange={(e) => setLinhas(linhas.map((x) => (x === l ? { ...x, qtd: +e.target.value } : x)))} style={{ width: 76, display: "inline-block", minHeight: 44 }} /> {l.un} · {l.nome}{l.novo && <span className="meta"> (comprar)</span>} <button onClick={() => setLinhas(linhas.filter((x) => x !== l))} className="btn-mini">remover</button></li>
               ))}
             </ul>
           )}
@@ -191,7 +191,7 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
                     ? <img src={a.url} alt={"Foto " + (k + 1)} style={{ width: 110, height: 82, objectFit: "cover", borderRadius: 8 }} />
                     : <video src={a.url} muted playsInline style={{ width: 110, height: 82, objectFit: "cover", borderRadius: 8, background: "#000" }} />}
                   {a.tipo === "video" && <span style={{ position: "absolute", left: 6, bottom: 6, background: "#000a", color: "#fff", fontSize: 12, padding: "1px 6px", borderRadius: 6 }}>vídeo</span>}
-                  <button type="button" aria-label="Remover anexo" onClick={() => setAnexos(anexos.filter((x) => x !== a))} style={{ position: "absolute", top: 2, right: 2, minHeight: 28, width: 28, padding: 0, borderRadius: 14 }}>✕</button>
+                  <button type="button" aria-label="Remover anexo" onClick={() => setAnexos(anexos.filter((x) => x !== a))} style={{ position: "absolute", top: 2, right: 2, minHeight: 40, width: 40, padding: 0, borderRadius: 20, fontSize: 18, background: "rgba(0,0,0,.65)", color: "#fff", border: 0 }}>✕</button>
                 </div>
               ))}
             </div>

@@ -56,7 +56,7 @@ export default function Rastreador() {
   return (
     <div role="status" style={{ background: "#2e9e5b", color: "#000", padding: "8px 14px", fontSize: 14, fontWeight: 600, display: "flex", gap: 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
       <span>📍 Compartilhando sua localização · entrega nº {r.num}. Deixe o app aberto.</span>
-      <button type="button" onClick={() => pararRastreio()} style={{ minHeight: 32, padding: "2px 10px", fontSize: 13 }}>Parar</button>
+      <button type="button" onClick={() => pararRastreio()} className="btn-mini">Parar</button>
       {erro && <span style={{ width: "100%", textAlign: "center", fontWeight: 500 }}>{erro}</span>}
     </div>
   );

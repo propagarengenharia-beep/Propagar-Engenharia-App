@@ -134,7 +134,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
           <div style={{ flex: 1 }}>
             <b>{TIPO_NOME[s.tipo]} nº {s.num}</b>{s.urgente_em && !fim(s) && <b className="ruim"> · URGENTE</b>}
             <div className="meta">{s.obra.nome}{s.obra.apto ? ` · ${s.obra.apto}` : ""}</div>
-            {s.obra.end && <a className="meta" href={`https://maps.google.com/?q=${encodeURIComponent(s.obra.end)}`} target="_blank" rel="noopener">{endCurto(s.obra.end)} (mapa)</a>}
+            {s.obra.end && <a className="btn-mini" style={{ margin: "4px 0", fontSize: 14 }} href={`https://maps.google.com/?q=${encodeURIComponent(s.obra.end)}`} target="_blank" rel="noopener">📍 {endCurto(s.obra.end)}</a>}
             <div className="meta">Precisa até {dataBR(s.precisa_ate)} · <b>{stNome(s)}</b></div>
           </div>
         </div>
@@ -164,14 +164,14 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
             {s.eventos.map((e) => (
               <li key={e.id} style={{ borderLeft: "2px solid var(--line)", paddingLeft: 10, marginBottom: 8 }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{s.tipo === "organizacao" && e.status === "concluido" ? "Organizado" : ST_NOME[e.status] ?? e.status}</div>
-                <div className="meta" style={{ fontSize: 13 }}>{horaBR(e.em)}{e.por ? ` · ${e.por}` : ""}{e.mapa && <> · <a href={e.mapa} target="_blank" rel="noopener">local</a></>}</div>
+                <div className="meta" style={{ fontSize: 13 }}>{horaBR(e.em)}{e.por ? ` · ${e.por}` : ""}</div>{e.mapa && <a href={e.mapa} target="_blank" rel="noopener" className="btn-mini" style={{ marginTop: 4, minHeight: 38, fontSize: 14 }}>📍 Ver local</a>}
                 {e.foto && <a href={e.foto} target="_blank" rel="noopener"><img src={e.foto} alt="Foto" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, marginTop: 4 }} /></a>}
                 {e.obs && <div className="meta" style={{ fontSize: 13 }}>Obs.: {e.obs}</div>}
                 {e.mudancas.length > 0 && <ul className="meta" style={{ fontSize: 13, margin: "2px 0 0", paddingLeft: 18 }}>{e.mudancas.map((m, k) => <li key={k}>{m}</li>)}</ul>}
               </li>
             ))}
           </ol>
-          {wa && <a href={`https://wa.me/55${s.obra.tel.replace(/\D/g, "").replace(/^55/, "")}?text=${encodeURIComponent(txt)}`} target="_blank" rel="noopener">Avisar {s.obra.resp} no WhatsApp</a>}
+          {wa && <a href={`https://wa.me/55${s.obra.tel.replace(/\D/g, "").replace(/^55/, "")}?text=${encodeURIComponent(txt)}`} target="_blank" rel="noopener" className="btn-caixa">Avisar {s.obra.resp} no WhatsApp</a>}
         </details>
       </div>
     );

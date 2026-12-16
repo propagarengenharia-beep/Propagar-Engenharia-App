@@ -75,7 +75,7 @@ export default function EditarObra({ obra, engenheiros }: { obra: Obra; engenhei
       <input id="ca" value={f.contrato_assinado} onChange={(e) => muda("contrato_assinado", e.target.value)} placeholder="Deixe vazio se ainda não foi assinado" />
       {erro && <p className="ruim" role="alert">{erro}</p>}
       <button style={{ width: "100%", minHeight: 56, marginTop: 14, background: "#2e9e5b", borderColor: "#2e9e5b", color: "#000", fontWeight: 700 }} disabled={ocupado} onClick={salvar}>{ocupado ? "Salvando…" : "Salvar alterações"}</button>
-      {obra.foto && <button className="meta" style={{ border: 0, background: "none", marginTop: 12, width: "100%" }} disabled={ocupado} onClick={tirarFoto}>Remover a foto da obra</button>}
+      {obra.foto && <button className="btn-caixa" style={{ marginTop: 12 }} disabled={ocupado} onClick={tirarFoto}>Remover a foto da obra</button>}
       <p className="meta" style={{ marginTop: 12 }}>O número da obra e o valor do contrato não mudam por aqui.</p>
     </div>
   );

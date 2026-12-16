@@ -43,7 +43,7 @@ export default function MapaEntrega({ sid }: { sid: string }) {
                 style={{ width: "100%", height: 260, border: 0, borderRadius: 10 }} />
               <div className="meta" style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
                 <span style={{ color: ha > 10 ? "var(--bad)" : undefined }}>Atualizado {ha === 0 ? "agora" : `há ${ha} min`}{ha > 10 ? " (o app pode estar fechado no celular)" : ""}</span>
-                <a href={`https://maps.google.com/?q=${pos.lat},${pos.lng}`} target="_blank" rel="noopener">Abrir no Google Maps</a>
+                <a href={`https://maps.google.com/?q=${pos.lat},${pos.lng}`} target="_blank" rel="noopener" className="btn-caixa">Abrir no Google Maps</a>
               </div>
             </>
           )}

@@ -131,7 +131,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
       <Notificacoes />
       {(obra || dia) && (
         <p className="meta" style={{ margin: "0 0 10px" }}>
-          Mostrando {obra ? <b>{nomeObra.get(obra) ?? obra}</b> : "todas as obras"}{dia ? ` até ${dia.split("-").reverse().join("/")}` : ""} · <Link href="/feed">ver tudo</Link>
+          Mostrando {obra ? <b>{nomeObra.get(obra) ?? obra}</b> : "todas as obras"}{dia ? ` até ${dia.split("-").reverse().join("/")}` : ""} <Link href="/feed" className="btn-mini" style={{ marginLeft: 6 }}>Ver tudo</Link>
         </p>
       )}
       {!pagina.length && <p className="meta">Nada registrado {dia || antesQ ? "até esse dia" : "ainda"}. Os RDOs enviados, entregas e pedidos aparecem aqui.</p>}
@@ -139,7 +139,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
         return (
           <div key={p.chave}>
             {p.compacto ? (
-              <Link href={p.link ?? "#"} className="meta" style={{ display: "block", textDecoration: "none", padding: "6px 4px 10px", borderLeft: "3px solid var(--acc)", paddingLeft: 10, marginBottom: 8 }}>
+              <Link href={p.link ?? "#"} className="meta linha-link" style={{ display: "block", borderLeft: "4px solid var(--acc)", marginBottom: 8, minHeight: 48 }}>
                 <b style={{ color: "var(--ink)" }}>{p.obraNome}</b> · {p.titulo} · {p.autor} · {quando(p.em)}
               </Link>
             ) : (
@@ -158,7 +158,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                   {p.titulo && <div style={{ fontWeight: 600 }}>{p.titulo}</div>}
                   {p.texto && <p style={{ margin: "4px 0 0", whiteSpace: "pre-wrap" }}>{p.texto}</p>}
                   {p.lista?.map((l, k) => <div key={k} className="meta" style={{ marginTop: 4 }}>{l}</div>)}
-                  {p.link && <Link href={p.link} className="meta" style={{ display: "inline-block", marginTop: 6 }}>Abrir</Link>}
+                  {p.link && <Link href={p.link} className="btn-caixa">Abrir</Link>}
                   <Interacao post={p.chave} obra={p.obra} autorPost={p.autorId} eu={eu}
                     curtidas={(curt ?? []).filter((c) => c.post === p.chave).length}
                     curti={(curt ?? []).some((c) => c.post === p.chave && c.user_id === user?.id)}

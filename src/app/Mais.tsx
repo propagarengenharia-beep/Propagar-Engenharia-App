@@ -53,7 +53,7 @@ export default function Mais({ aberto, setAberto }: { aberto: boolean; setAberto
             <div style={{ width: 44, height: 5, borderRadius: 3, background: "var(--line)", margin: "0 auto 10px" }} />
             <div style={{ display: "flex", alignItems: "center", marginBottom: 10 }}>
               <h2 style={{ margin: 0, flex: 1, fontSize: 20 }}>O que você vai fazer?</h2>
-              <button onClick={() => setAberto(false)} aria-label="Fechar" style={{ border: 0, background: "none", fontSize: 24 }}>✕</button>
+              <button onClick={() => setAberto(false)} aria-label="Fechar" style={{ fontSize: 22, minWidth: 48, padding: 0 }}>✕</button>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }}>
               {acoes.map((a) => (

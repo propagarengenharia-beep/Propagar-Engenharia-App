@@ -47,7 +47,7 @@ export default async function Solicitacoes({ searchParams }: { searchParams: Pro
     <main className="wrap">
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <h2 style={{ flex: 1 }}>Pedidos e materiais</h2>
-        <Link href="/estoque" className="card" style={{ margin: 0, padding: "8px 14px", fontWeight: 700 }}>Estoque</Link>
+        <Link href="/estoque" className="card" style={{ margin: 0, padding: "0 16px", minHeight: 46, display: "flex", alignItems: "center", fontWeight: 700 }}>Estoque</Link>
       </div>
       <Lista lista={lista} eu={user?.id ?? ""} perfil={eu?.perfil ?? ""} logistica={!!eu?.logistica} ver={v === "feitos" ? "feitos" : "abertos"} destaque={d ?? ""} />
     </main>
