@@ -14,7 +14,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   ]);
   return (
     <main className="wrap">
-      <Link href="/solicitacoes" className="meta">‹ Solicitações</Link>
+      <Link href="/solicitacoes" className="voltar"><span aria-hidden>‹</span> Solicitações</Link>
       <Nova tipo={t} obras={obras ?? []} mats={(mats ?? []).map((m) => ({ ...m, saldo: Number(m.saldo) }))} obraInicial={obra ?? ""} />
     </main>
   );

@@ -45,7 +45,7 @@ export default async function Rdo({ params }: { params: Promise<{ rid: string }>
 
   return (
     <main className="wrap">
-      <Link href={`/obras/${r.obra_id}`} className="meta">‹ {o?.nome}</Link>
+      <Link href={`/obras/${r.obra_id}`} className="voltar"><span aria-hidden>‹</span> {o?.nome}</Link>
       <h2 style={{ marginBottom: 0 }}>RDO de {new Date(r.data + "T12:00").toLocaleDateString("pt-BR")}</h2>
       <p className="meta" style={{ marginTop: 4 }}>
         {r.status === "rascunho" ? "Preenchendo" : r.status === "enviado" ? `Revisar · marcado por ${nome(r.enviado_por)}` : `Aprovado por ${nome(r.aprovado_por)}${r.enviado_por ? ` · revisar marcado por ${nome(r.enviado_por)}` : ""}`}

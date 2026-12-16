@@ -70,7 +70,7 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
 
   return (
     <main className="wrap">
-      <Link href="/obras" className="meta">‹ Obras</Link>
+      <Link href="/obras" className="voltar"><span aria-hidden>‹</span> Obras</Link>
       <CabecalhoObra obraId={id} nome={o.nome} sub={`${o.apto ? `${o.apto} · ` : ""}${o.endereco ?? ""}`} fotoUrl={capa?.signedUrl}
         podeEditar={eu?.perfil === "diretor"} podeFoto={podeMarcar} />
       {vePct && <div className="card">

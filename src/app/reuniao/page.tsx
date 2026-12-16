@@ -18,7 +18,7 @@ export default async function Pagina() {
   const pn = new Map((pessoas ?? []).map((p) => [p.id, p.nome]));
   return (
     <main className="wrap">
-      <Link href="/perfil" className="meta">‹ Perfil</Link>
+      <Link href="/perfil" className="voltar"><span aria-hidden>‹</span> Perfil</Link>
       <h2 style={{ marginBottom: 0 }}>Reunião de quinta</h2>
       <p className="meta" style={{ marginTop: 4 }}>Só a diretoria vê esta aba.</p>
       <Reuniao notas={(notas ?? []).map((n) => ({ ...n, autor: pn.get(n.criado_por) ?? "" }))} obras={obras ?? []} />

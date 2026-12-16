@@ -14,7 +14,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   const { data: obras } = await sb.from("obras").select("id,nome").eq("status", "andamento").order("numero", { ascending: false });
   return (
     <main className="wrap" style={{ maxWidth: 560 }}>
-      <Link href="/feed" className="meta">‹ Feed</Link>
+      <Link href="/feed" className="voltar"><span aria-hidden>‹</span> Feed</Link>
       <h2>Postar no feed</h2>
       <NovoPost obras={obras ?? []} obraInicial={obra ?? ""} />
     </main>

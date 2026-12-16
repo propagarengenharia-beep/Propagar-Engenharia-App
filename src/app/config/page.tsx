@@ -16,7 +16,7 @@ export default async function Config() {
   const st = (ok: boolean) => <b style={{ color: ok ? "var(--ok)" : "var(--bad)" }}>{ok ? "Ligado" : "Desligado"}</b>;
   return (
     <main className="wrap">
-      <Link href="/perfil" className="meta">‹ Perfil</Link>
+      <Link href="/perfil" className="voltar"><span aria-hidden>‹</span> Perfil</Link>
       <h2>Configurações</h2>
       <div className="card">
         <div>Lista de material com IA: {st(ia)}</div>
