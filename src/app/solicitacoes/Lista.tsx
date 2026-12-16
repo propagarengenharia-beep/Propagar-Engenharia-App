@@ -154,7 +154,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
         )}
         {acoes(s)}
         {!fim(s) && (s.criado_por === eu || ["diretor", "engenheiro", "logistica"].includes(perfil) || logistica) && (
-          <Link href={`/solicitacoes/editar?id=${s.id}`} className="meta" style={{ display: "inline-block", marginTop: 8, fontWeight: 700 }}>✎ Editar pedido</Link>
+          <Link href={`/solicitacoes/editar?id=${s.id}`} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 10, minHeight: 52, border: "1px solid var(--line)", borderRadius: 10, background: "var(--card)", color: "inherit", fontWeight: 700, fontSize: 17, textDecoration: "none" }}><span aria-hidden style={{ fontSize: 20 }}>✎</span>Editar pedido</Link>
         )}
         {s.status === "transito" && <MapaEntrega sid={s.id} />}
         {urg && !fim(s) && <button onClick={() => urgente(s, !s.urgente_em)} style={{ marginTop: 8, width: "100%", color: s.urgente_em ? "inherit" : "var(--bad)" }}>{s.urgente_em ? "Tirar urgência" : "Urgente"}</button>}
