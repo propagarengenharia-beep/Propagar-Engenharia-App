@@ -100,7 +100,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   }
   for (const e of evs ?? []) {
     const s = solDe(e);
-    if (!s || e.status === "nao_urgente") continue;
+    if (!s || e.status === "nao_urgente" || e.status === "editado") continue;
     const ini = e.status === "solicitado";
     const midias: Midia[] = [];
     if (e.foto_path && url.get(e.foto_path)) midias.push({ tipo: "foto", url: url.get(e.foto_path)! });
