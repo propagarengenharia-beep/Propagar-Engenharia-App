@@ -1,6 +1,6 @@
 "use client";
 import { avisar } from "@/lib/avisar";
-import { enfileirar, listarFila, processarFila } from "@/lib/fila";
+import { enfileirar, listarFila, processarFila, recusados } from "@/lib/fila";
 import { iniciarRastreio, pararRastreio } from "@/lib/rastreio";
 import MapaEntrega from "./MapaEntrega";
 import Mic from "./nova/Mic";
@@ -36,6 +36,12 @@ const gps = () => new Promise<{ lat: number; lng: number } | null>((ok) => {
   navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok(null), { timeout: 8000 });
 });
 const endCurto = (e: string) => e.replace(/,?\s*CEP\s*[\d-]+/i, "").replace(/,?\s*Brasília\/DF/i, "");
+
+// Motivo em português simples quando o servidor recusa a etapa (ex.: pedido já concluído por outra pessoa)
+function textoRecusa(m: string) {
+  if (/de (\w+) para \w+ não permitida/i.test(m)) return "Essa etapa já foi registrada antes (o pedido já mudou de etapa). A foto não foi usada. Veja abaixo como o pedido está agora.";
+  return "Não deu para registrar: " + m + ". Veja abaixo como o pedido está agora.";
+}
 
 export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica = false }: { lista: Item[]; eu?: string; perfil: string; ver: "abertos" | "feitos"; destaque: string; logistica?: boolean }) {
   const sb = criarClienteNavegador();
@@ -81,6 +87,12 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
     await processarFila(sb);
     const ficou = (await listarFila()).some((i) => i.path === path);
     setOcupado(false);
+    const recusa = recusados.get(path);
+    if (recusa) { // o servidor não aceitou (não é falta de sinal): mostra o motivo e atualiza a tela
+      recusados.delete(path);
+      setMsg(textoRecusa(recusa));
+      return router.refresh();
+    }
     if (fim({ status: alvo.st })) pararRastreio(alvo.id);
     if (ficou) return setMsg("Sem sinal agora: a foto ficou guardada no celular. A etapa é registrada sozinha quando a internet voltar.");
     router.push(fim({ status: alvo.st }) ? `/solicitacoes?v=feitos&d=${alvo.id}` : `/solicitacoes?d=${alvo.id}`);

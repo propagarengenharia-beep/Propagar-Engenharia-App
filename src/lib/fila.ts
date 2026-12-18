@@ -64,6 +64,16 @@ export async function enfileirar(item: { path: string; blob: Blob; acao: ItemFil
 async function tirar(id: string) { await op("readwrite", (s) => s.delete(id)); }
 async function gravar(it: ItemFila) { await op("readwrite", (s) => s.put(it)); }
 
+// Fotos que o servidor RECUSOU (ex.: o pedido já tinha sido concluído por outra pessoa).
+// Não é falta de sinal: não adianta tentar de novo, e a tela precisa avisar o motivo.
+export const RECUSADO = "fila-recusado";
+export const recusados = new Map<string, string>();
+class Recusa extends Error {}
+function recusar(it: ItemFila, m: string) {
+  recusados.set(it.path, m);
+  window.dispatchEvent(new CustomEvent(RECUSADO, { detail: { path: it.path, msg: m, tipo: it.acao.tipo } }));
+}
+
 const semRede = (m?: string) => !navigator.onLine || /fetch|network|load failed|timed? ?out|offline/i.test(m ?? "");
 
 let rodando = false;
@@ -85,20 +95,21 @@ export async function processarFila(sb: SupabaseClient): Promise<number> {
         if (up.error && !/exist|duplicate/i.test(up.error.message)) throw new Error(up.error.message);
         if (it.acao.tipo === "rdo") {
           const r = await sb.from("rdo_fotos").insert({ rdo_id: it.acao.rdo_id, path: it.path });
-          if (r.error) throw new Error(r.error.message);
+          if (r.error) throw r.error.code && !semRede(r.error.message) ? new Recusa(r.error.message) : new Error(r.error.message);
         } else {
           const a = it.acao;
           const r = await sb.rpc("avancar_solicitacao", { sid: a.sid, novo: a.st, foto: it.path, plat: a.lat, plng: a.lng, ...(a.nota?.trim() ? { nota: a.nota.trim() } : {}) });
-          if (r.error) throw new Error(r.error.message);
+          if (r.error) throw r.error.code && !semRede(r.error.message) ? new Recusa(r.error.message) : new Error(r.error.message);
           avisar("solicitacao", a.sid);
         }
         await tirar(it.id);
         avisaMudou();
       } catch (e) {
         const m = (e as Error).message;
+        if (e instanceof Recusa) { await tirar(it.id); recusar(it, m); avisaMudou(); continue; }
         if (semRede(m)) break; // sem sinal: tenta de novo depois
         it.tentativas += 1;
-        if (it.tentativas >= 5) { await tirar(it.id); console.warn("Fila: descartado após 5 tentativas", it.path, m); }
+        if (it.tentativas >= 5) { await tirar(it.id); recusar(it, m); console.warn("Fila: descartado após 5 tentativas", it.path, m); }
         else await gravar(it);
         avisaMudou();
       }
