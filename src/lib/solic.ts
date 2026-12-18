@@ -1,6 +1,6 @@
 export type Sol = {
   id: string; num: number; tipo: "material" | "retirada" | "organizacao"; obra_id: string; status: string;
-  precisa_ate: string; obs: string; criado_em: string; urgente_em: string | null; criado_por?: string | null;
+  precisa_ate: string; obs: string; criado_em: string; urgente_em: string | null; criado_por?: string | null; subtipo?: "lixo" | "material" | null;
 };
 export const TIPO_NOME = { material: "Pedido de material", retirada: "Retirada de material", organizacao: "Organização da obra" } as const;
 export const ST_NOME: Record<string, string> = {

@@ -14,7 +14,7 @@ import { TIPO_NOME, ST_NOME, stNome, fim, cor, dataBR, horaBR, type Sol } from "
 type Item = Sol & {
   obra: { nome: string; apto: string; end: string; resp: string; tel: string };
   itens: { nome: string; un: string; local: string; qtd: number }[];
-  anexos: { tipo: string; url: string }[];
+  anexos: { tipo: string; url: string; nome?: string }[];
   eventos: { id: string; status: string; em: string; por: string; foto: string; mapa: string; obs: string; mudancas: string[] }[];
 };
 
@@ -49,7 +49,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
   const arq = useRef<HTMLInputElement>(null);
   const [vis, setVis] = useState<{ m: MidiaVis[]; k: number } | null>(null);
   // Todas as fotos do pedido (anexos + fotos das etapas) para ver em tela cheia, arrastando para o lado
-  const galeria = (s: Item) => [...s.anexos.map((a) => ({ tipo: a.tipo, url: a.url })), ...s.eventos.filter((e) => e.foto).map((e) => ({ tipo: "foto", url: e.foto as string }))];
+  const galeria = (s: Item) => [...s.anexos.filter((a) => a.tipo !== "pdf").map((a) => ({ tipo: a.tipo, url: a.url })), ...s.eventos.filter((e) => e.foto).map((e) => ({ tipo: "foto", url: e.foto as string }))];
   const abrir = (s: Item, url: string) => { const m = galeria(s); setVis({ m, k: Math.max(0, m.findIndex((x) => x.url === url)) }); };
   const [alvo, setAlvo] = useState<{ id: string; st: string } | null>(null);
   const [nota, setNota] = useState(""); // observação opcional ao finalizar com foto
@@ -149,7 +149,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
         <div style={{ display: "flex", gap: 10, alignItems: "start" }}>
           <span title={fim(s) ? "Concluído" : "Prazo"} style={{ width: 16, height: 16, borderRadius: "50%", background: cor(s), flex: "none", marginTop: 4 }} />
           <div style={{ flex: 1 }}>
-            <b>{TIPO_NOME[s.tipo]} nº {s.num}</b>{s.urgente_em && !fim(s) && <b className="ruim"> · URGENTE</b>}
+            <b>{TIPO_NOME[s.tipo]} nº {s.num}</b>{s.tipo === "retirada" && s.subtipo && <span className="meta"> · {s.subtipo === "lixo" ? "Lixo/entulho" : "Material"}</span>}{s.urgente_em && !fim(s) && <b className="ruim"> · URGENTE</b>}
             <div className="meta">{s.obra.nome}{s.obra.apto ? ` · ${s.obra.apto}` : ""}</div>
             {s.obra.end && <a className="btn-mini" style={{ margin: "4px 0", fontSize: 14 }} href={`https://maps.google.com/?q=${encodeURIComponent(s.obra.end)}`} target="_blank" rel="noopener">📍 {endCurto(s.obra.end)}</a>}
             <div className="meta">Precisa até {dataBR(s.precisa_ate)} · <b>{stNome(s)}</b></div>
@@ -162,9 +162,14 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
             <b>Observação ({(e.status === "concluido" && s.tipo !== "material" ? (s.tipo === "organizacao" ? "Organizado" : "Retirado") : ST_NOME[e.status] ?? e.status).toLowerCase()}{e.por ? `, ${e.por}` : ""}):</b> {e.obs}
           </p>
         ))}
-        {s.anexos.length > 0 && (
+        {s.anexos.filter((a) => a.tipo === "pdf").map((a, k) => (
+          <a key={"pdf" + k} href={a.url} target="_blank" rel="noopener" className="btn-caixa" style={{ justifyContent: "flex-start", minHeight: 52 }}>
+            <span aria-hidden style={{ fontSize: 22 }}>📄</span><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left" }}>Abrir pedido{a.nome ? `: ${a.nome}` : " (PDF)"}</span>
+          </a>
+        ))}
+        {s.anexos.some((a) => a.tipo !== "pdf") && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-            {s.anexos.map((a, k) => a.tipo === "video"
+            {s.anexos.filter((a) => a.tipo !== "pdf").map((a, k) => a.tipo === "video"
               ? <video key={k} src={a.url} controls playsInline preload="metadata" style={{ width: 220, maxWidth: "100%", borderRadius: 8, background: "#000" }} />
               : <button key={k} type="button" onClick={() => abrir(s, a.url)} aria-label={"Abrir foto " + (k + 1) + " em tela cheia"} style={{ padding: 0, border: 0, minHeight: 0, background: "none" }}><img src={a.url} alt={"Foto " + (k + 1) + " do pedido"} style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, display: "block" }} /></button>)}
           </div>

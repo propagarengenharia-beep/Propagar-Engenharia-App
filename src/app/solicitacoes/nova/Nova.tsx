@@ -26,6 +26,16 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
   const [gerando, setGerando] = useState(false);
   const [aviso, setAviso] = useState("");
   const [anexos, setAnexos] = useState<{ f: File; tipo: "foto" | "video"; url: string }[]>([]);
+  const [pdfs, setPdfs] = useState<File[]>([]); // pedido em PDF (18/12/2026)
+  const [subtipo, setSubtipo] = useState<"lixo" | "material">("lixo");
+  function anexarPdf(files: FileList | null) {
+    if (!files) return;
+    const ok = Array.from(files).filter((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
+    const grande = ok.find((f) => f.size > 20 * 1024 * 1024);
+    if (grande) return setErro(`O PDF ${grande.name} passa de 20 MB.`);
+    if (ok.length < files.length) setErro("Só dá para anexar arquivo PDF aqui.");
+    setPdfs((l) => [...l, ...ok]);
+  }
   const comMidia = tipo !== "material";
   async function anexar(files: FileList | null) {
     if (!files) return;
@@ -96,7 +106,15 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
       final.push({ ...l, material_id: r.data.id });
     }
     const id = crypto.randomUUID();
-    const enviados: { path: string; tipo: "foto" | "video" }[] = [];
+    const enviados: { path: string; tipo: "foto" | "video" | "pdf"; nome?: string }[] = [];
+    for (let k = 0; k < pdfs.length; k++) {
+      const f = pdfs[k];
+      setErro(`Enviando PDF ${k + 1} de ${pdfs.length}…`);
+      const path = `solicitacoes/${id}/${crypto.randomUUID()}.pdf`;
+      const up = await sb.storage.from("fotos").upload(path, f, { contentType: "application/pdf" });
+      if (up.error) { setOcupado(false); return setErro("Erro ao enviar o PDF: " + up.error.message); }
+      enviados.push({ path, tipo: "pdf", nome: f.name.slice(0, 120) });
+    }
     for (let k = 0; k < anexos.length; k++) {
       const a = anexos[k];
       setErro(`Enviando ${a.tipo === "video" ? "vídeo" : "foto"} ${k + 1} de ${anexos.length}…`);
@@ -108,7 +126,7 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
       enviados.push({ path, tipo: a.tipo });
     }
     setErro("");
-    const s = await sb.from("solicitacoes").insert({ id, tipo, obra_id: obra, precisa_ate: ate, obs, texto_original: texto, anexos: enviados }).select("id").single();
+    const s = await sb.from("solicitacoes").insert({ id, tipo, obra_id: obra, precisa_ate: ate, obs, texto_original: texto, anexos: enviados, ...(tipo === "retirada" ? { subtipo } : {}) }).select("id").single();
     if (s.error) { setOcupado(false); return setErro("Erro: " + s.error.message); }
     if (final.length) {
       const it = await sb.from("solicitacao_itens").insert(final.map((l) => ({ solicitacao_id: s.data.id, material_id: l.material_id, qtd: l.qtd })));
@@ -124,6 +142,20 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
       <h2 style={{ marginTop: 0 }}>{TIPO_NOME[tipo]}</h2>
       <label htmlFor="o">Obra</label>
       <select id="o" value={obra} onChange={(e) => setObra(e.target.value)}>{obras.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}</select>
+      {tipo === "retirada" && (
+        <>
+          <label>O que vai ser retirado?</label>
+          <div role="radiogroup" style={{ display: "flex", gap: 8 }}>
+            {([["lixo", "Lixo / entulho", "Sacos, caçamba, sobras"], ["material", "Material", "Com pedido (PDF), se tiver"]] as const).map(([v, rot, sub]) => (
+              <button key={v} type="button" role="radio" aria-checked={subtipo === v} onClick={() => setSubtipo(v)}
+                style={{ flex: 1, minHeight: 64, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, padding: 8,
+                  background: subtipo === v ? "var(--acc)" : "var(--card)", borderColor: subtipo === v ? "var(--acc)" : "var(--line)", color: subtipo === v ? "#000" : "inherit", borderWidth: 2 }}>
+                <b style={{ fontSize: 16 }}>{subtipo === v ? "✓ " : ""}{rot}</b><span style={{ fontSize: 12, fontWeight: 400, opacity: 0.8 }}>{sub}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <label htmlFor="a">{tipo === "material" ? "Precisa na obra até" : "Fazer até"}</label>
       <input id="a" type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
       {tipo === "material" && (
@@ -162,7 +194,7 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
       )}
       <label htmlFor="obs">{tipo === "organizacao" ? "O que precisa ser feito" : tipo === "retirada" ? "O que vai ser retirado (observações)" : "Observações"}</label>
       <Mic valor={obs} mudar={setObs} rotulo="Gravar e transcrever" grande={tipo !== "material"} />
-      <textarea id="obs" rows={4} value={obs} onChange={(e) => setObs(e.target.value)} placeholder={tipo === "organizacao" ? "Ex.: trocar a caçamba e organizar o material na laje técnica" : tipo === "retirada" ? "Ex.: retirar os sacos de entulho da varanda e a betoneira" : "Ex.: entregar pela manhã"} />
+      <textarea id="obs" rows={4} value={obs} onChange={(e) => setObs(e.target.value)} placeholder={tipo === "organizacao" ? "Ex.: trocar a caçamba e organizar o material na laje técnica" : tipo === "retirada" ? (subtipo === "lixo" ? "Ex.: retirar os sacos de entulho da varanda" : "Ex.: retirar as 3 portas e o vaso sanitário que sobraram, conforme o pedido em anexo") : "Ex.: entregar pela manhã"} />
       {comMidia && (
         <div style={{ marginTop: 12 }}>
           <b>{tipo === "organizacao" ? "Fotos e vídeos do que precisa ser feito" : "Fotos e vídeos do que vai sair"}</b>
@@ -198,7 +230,21 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
           )}
         </div>
       )}
-      {erro && <p className="erro" role="alert">{erro}</p>}
+      <div style={{ marginTop: 14 }}>
+        <b>Pedido em PDF (opcional)</b>
+        <p className="meta" style={{ margin: "2px 0 8px" }}>Anexe o pedido do fornecedor ou a nota, se tiver.</p>
+        <label className="btn-caixa" style={{ marginTop: 0, minHeight: 56 }}>
+          <span aria-hidden style={{ fontSize: 22 }}>📄</span> Anexar pedido (PDF)
+          <input type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => { anexarPdf(e.target.files); e.target.value = ""; }} />
+        </label>
+        {pdfs.map((f, k) => (
+          <div key={k} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, border: "1px solid var(--line)", borderRadius: 10, padding: "4px 4px 4px 12px" }}>
+            <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>📄 {f.name}</span>
+            <button type="button" aria-label={"Tirar " + f.name} onClick={() => setPdfs(pdfs.filter((_, j) => j !== k))} style={{ minWidth: 48, padding: 0, fontSize: 18 }}>✕</button>
+          </div>
+        ))}
+      </div>
+      {erro && <p className={erro.startsWith("Enviando") ? "meta" : "erro"} role="alert">{erro}</p>}
       <button disabled={ocupado} onClick={enviar} style={{ width: "100%", marginTop: 14, minHeight: 56, background: "#2e9e5b", borderColor: "#2e9e5b", color: "#000", fontWeight: 700 }}>
         {ocupado ? "Enviando…" : "Enviar para logística"}
       </button>
