@@ -11,7 +11,7 @@ export default async function Solicitacoes({ searchParams }: { searchParams: Pro
   const { data: { user } } = await usuarioAtual(sb);
   const { data: eu } = await sb.from("profiles").select("perfil,nome,logistica").eq("id", user?.id ?? "").single();
   const [{ data: sols }, { data: obras }, { data: itens }, { data: mats }, { data: evs }, { data: pessoas }] = await Promise.all([
-    sb.from("solicitacoes").select("id,num,tipo,obra_id,status,precisa_ate,obs,criado_em,urgente_em,anexos,criado_por").order("criado_em"),
+    sb.from("solicitacoes").select("id,num,tipo,obra_id,status,precisa_ate,obs,criado_em,urgente_em,anexos,criado_por,subtipo").order("criado_em"),
     sb.from("obras").select("id,nome,apto,endereco,responsavel_nome"),
     sb.from("solicitacao_itens").select("solicitacao_id,material_id,qtd"),
     sb.from("materiais").select("id,nome,un,local"),
@@ -23,13 +23,13 @@ export default async function Solicitacoes({ searchParams }: { searchParams: Pro
   const signed = paths.length ? (await sb.storage.from("fotos").createSignedUrls(paths, 3600)).data ?? [] : [];
   const url = new Map(paths.map((p, k) => [p, signed[k]?.signedUrl ?? ""]));
   const pnome = new Map((pessoas ?? []).map((p) => [p.id, p.nome]));
-  const lista = (sols ?? []).map((s: Sol & { anexos?: { path: string; tipo: string }[] }) => {
+  const lista = (sols ?? []).map((s: Sol & { anexos?: { path: string; tipo: string; nome?: string }[] }) => {
     const o = (obras ?? []).find((x) => x.id === s.obra_id);
     const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     const eng = o?.responsavel_nome ? (pessoas ?? []).find((p) => p.nome && norm(p.nome).split(" ")[0] === norm(o.responsavel_nome).split(" ")[0]) : undefined;
     return {
       ...s,
-      anexos: (s.anexos ?? []).map((a) => ({ tipo: a.tipo, url: url.get(a.path) ?? "" })).filter((a) => a.url),
+      anexos: (s.anexos ?? []).map((a) => ({ tipo: a.tipo, url: url.get(a.path) ?? "", nome: a.nome ?? "" })).filter((a) => a.url),
       obra: { nome: o?.nome ?? s.obra_id, apto: o?.apto ?? "", end: o?.endereco ?? "", resp: o?.responsavel_nome ?? "", tel: eng?.tel ?? "" },
       itens: (itens ?? []).filter((i) => i.solicitacao_id === s.id).map((i) => {
         const m = (mats ?? []).find((x) => x.id === i.material_id);
