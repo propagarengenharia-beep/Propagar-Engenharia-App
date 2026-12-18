@@ -104,7 +104,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
     const ini = e.status === "solicitado";
     const midias: Midia[] = [];
     if (e.foto_path && url.get(e.foto_path)) midias.push({ tipo: "foto", url: url.get(e.foto_path)! });
-    if (ini) for (const a of s.anexos ?? []) if (url.get(a.path)) midias.push({ tipo: a.tipo, url: url.get(a.path)! });
+    if (ini) for (const a of s.anexos ?? []) if (a.tipo !== "pdf" && url.get(a.path)) midias.push({ tipo: a.tipo, url: url.get(a.path)! });
     const rotulo = e.status === "urgente" ? "Marcado como urgente" : stNome({ tipo: s.tipo, status: e.status });
     posts.push({
       chave: "e" + e.id, autorId: e.por, em: e.em, obra: s.obra_id, obraNome: nomeObra.get(s.obra_id) ?? s.obra_id, autor: nomePes.get(e.por) ?? "",
