@@ -120,7 +120,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
       if (s.status === "transito" && !rua && obraP) a.push(<div key="d" style={{ display: "flex", marginTop: 8 }}>{btn(s, "entregue", "Confirmar recebimento")}</div>);
     } else if (s.tipo === "retirada") {
       if (s.status === "solicitado" && logis) a.push(<div key="a" style={{ display: "flex", marginTop: 8 }}>{btn(s, "agendado", "Agendar retirada")}</div>);
-      if (s.status === "agendado" && rua) a.push(<div key="b">{fotoBtn(s, "coletado", "Retirei: tirar foto")}</div>);
+      if ((s.status === "solicitado" || s.status === "agendado") && perfil !== "cliente" && perfil !== "arquiteta") a.push(<div key="b">{fotoBtn(s, "concluido", "Retirado: tirar foto")}</div>);
       if (s.status === "coletado" && logis) a.push(<div key="c" style={{ display: "flex", marginTop: 8 }}>{btn(s, "concluido", "Concluído (guardado ou descartado)")}</div>);
     } else {
       if (s.status === "solicitado" && logis) a.push(<div key="a" style={{ display: "flex", marginTop: 8 }}>{btn(s, "agendado", "Agendar")}</div>);
@@ -147,7 +147,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
         {s.obs && <p style={{ margin: "8px 0 0" }}>{s.obs}</p>}
         {s.eventos.filter((e) => e.obs).map((e) => (
           <p key={"o" + e.id} style={{ margin: "8px 0 0", padding: "6px 8px", background: "#fff6d6", borderRadius: 8, fontSize: 14 }}>
-            <b>Observação ({(s.tipo === "organizacao" && e.status === "concluido" ? "Organizado" : ST_NOME[e.status] ?? e.status).toLowerCase()}{e.por ? `, ${e.por}` : ""}):</b> {e.obs}
+            <b>Observação ({(e.status === "concluido" && s.tipo !== "material" ? (s.tipo === "organizacao" ? "Organizado" : "Retirado") : ST_NOME[e.status] ?? e.status).toLowerCase()}{e.por ? `, ${e.por}` : ""}):</b> {e.obs}
           </p>
         ))}
         {s.anexos.length > 0 && (
@@ -168,7 +168,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
           <ol style={{ listStyle: "none", padding: 0, margin: "8px 0 0" }}>
             {s.eventos.map((e) => (
               <li key={e.id} style={{ borderLeft: "2px solid var(--line)", paddingLeft: 10, marginBottom: 8 }}>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{s.tipo === "organizacao" && e.status === "concluido" ? "Organizado" : ST_NOME[e.status] ?? e.status}</div>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>{e.status === "concluido" && s.tipo !== "material" ? (s.tipo === "organizacao" ? "Organizado" : "Retirado") : ST_NOME[e.status] ?? e.status}</div>
                 <div className="meta" style={{ fontSize: 13 }}>{horaBR(e.em)}{e.por ? ` · ${e.por}` : ""}</div>{e.mapa && <a href={e.mapa} target="_blank" rel="noopener" className="btn-mini" style={{ marginTop: 4, minHeight: 38, fontSize: 14 }}>📍 Ver local</a>}
                 {e.foto && <button type="button" onClick={() => abrir(s, e.foto as string)} aria-label="Abrir foto em tela cheia" style={{ padding: 0, border: 0, minHeight: 0, background: "none", display: "block" }}><img src={e.foto} alt="Foto" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, marginTop: 4, display: "block" }} /></button>}
                 {e.obs && <div className="meta" style={{ fontSize: 13 }}>Obs.: {e.obs}</div>}

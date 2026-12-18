@@ -8,7 +8,7 @@ export const ST_NOME: Record<string, string> = {
   entregue: "Entregue", agendado: "Agendado", coletado: "Retirado da obra", concluido: "Concluído",
   urgente: "Marcado como urgente", nao_urgente: "Urgência retirada", editado: "Pedido editado",
 };
-export const stNome = (s: Pick<Sol, "tipo" | "status">) => (s.tipo === "organizacao" && s.status === "concluido" ? "Organizado" : s.tipo === "retirada" && s.status === "concluido" ? "Concluído" : ST_NOME[s.status] ?? s.status);
+export const stNome = (s: Pick<Sol, "tipo" | "status">) => (s.tipo === "organizacao" && s.status === "concluido" ? "Organizado" : s.tipo === "retirada" && s.status === "concluido" ? "Retirado" : ST_NOME[s.status] ?? s.status);
 export const fim = (s: Pick<Sol, "status">) => s.status === "entregue" || s.status === "concluido";
 export const hojeBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 // Bolinha: verde = entregue/concluído, vermelho = fora do prazo, amarelo = no prazo
