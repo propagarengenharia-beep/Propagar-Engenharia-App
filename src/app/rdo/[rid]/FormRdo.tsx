@@ -19,7 +19,8 @@ type Props = {
   notas?: React.ReactNode; // seções de Ocorrências e Comentários (vêm prontas da página)
 };
 const CLIMA = ["Ensolarado", "Nublado", "Chuvoso"];
-const FUNCOES = ["Engenheiro", "Mestre de obras", "Pedreiro", "Ajudante", "Servente", "Eletricista", "Encanador", "Pintor", "Gesseiro", "Marceneiro", "Marmorista", "Serralheiro", "Técnico de automação", "Limpeza"];
+const FUNCOES = ["Engenheiro", "Mestre de obras", "Pedreiro", "Ajudante", "Servente", "Eletricista", "Encanador", "Pintor", "Gesseiro", "Marceneiro", "Marmorista", "Serralheiro", "Vidraceiro",
+  "Técnico de ar-condicionado", "Técnico de automação", "Instalador de cortina", "Instalador de papel de parede", "Instalador de molduras/vinílico/rodapé", "Limpeza"]; // 18/12: +5 funções (pedido do usuário)
 
 // Reduz a foto no celular antes de enviar (máx. 1600 px, JPEG).
 async function comprimir(f: File): Promise<Blob> {
@@ -188,14 +189,16 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
         <h3 style={{ marginTop: 0 }}>Equipe</h3>
         {mao.length === 0 && <p className="meta">Ninguém lançado.</p>}
         {mao.map((m, k) => (
-          <div key={k} style={{ display: "flex", gap: 8, marginBottom: 6 }}>
-            <select aria-label="Função" disabled={!edita} value={m.funcao} onChange={(e) => setMao(mao.map((x, j) => j === k ? { ...x, funcao: e.target.value } : x))} style={{ flex: 1 }}>
+          <div key={k} style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
+            <select aria-label="Função" disabled={!edita} value={m.funcao} onChange={(e) => setMao(mao.map((x, j) => j === k ? { ...x, funcao: e.target.value } : x))} style={{ flex: 1, minWidth: 0, minHeight: 48 }}>
               {[m.funcao, ...FUNCOES.filter((f) => f !== m.funcao)].map((f) => <option key={f}>{f}</option>)}
             </select>
-            <input aria-label="Quantidade" disabled={!edita} type="number" min={0} inputMode="numeric" value={m.qtd} onChange={(e) => setMao(mao.map((x, j) => j === k ? { ...x, qtd: +e.target.value } : x))} style={{ width: 80 }} />
+            <input aria-label="Quantidade" disabled={!edita} type="number" min={0} inputMode="numeric" value={m.qtd} onChange={(e) => setMao(mao.map((x, j) => j === k ? { ...x, qtd: +e.target.value } : x))} style={{ width: 70, minHeight: 48 }} />
+            {edita && <button type="button" aria-label={"Excluir " + m.funcao} onClick={() => setMao(mao.filter((_, j) => j !== k))} style={{ minWidth: 48, padding: 0, fontSize: 20, color: "var(--bad)", borderColor: "var(--bad)" }}>✕</button>}
           </div>
         ))}
-        {edita && <button onClick={() => setMao([...mao, { funcao: "Pedreiro", qtd: 1 }])}>+ Função</button>}
+        {edita && <button onClick={() => setMao([...mao, { funcao: "Pedreiro", qtd: 1 }])} style={{ width: "100%" }}>+ Função</button>}
+        {edita && mao.length > 0 && <p className="meta" style={{ margin: "6px 0 0" }}>Lançou errado? Toque no ✕ vermelho e depois em Salvar.</p>}
       </div>
 
       <div className="card">
