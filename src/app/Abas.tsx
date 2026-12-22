@@ -48,15 +48,15 @@ export default function Abas() {
     <>
       <nav aria-label="Navegação" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 15, background: "var(--card)", borderTop: "1px solid var(--line)", paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", alignItems: "center" }}>
-          {interno && tab("/feed", "Feed", FEED)}
-          {!rua0 && tab("/relatorios", "Relatórios", RELATORIOS, cont.relatorios)}
+          {tab("/feed", "Feed", FEED)}
+          {interno && !rua0 && tab("/relatorios", "Relatórios", RELATORIOS, cont.relatorios)}
           {interno && (
             <div style={{ flex: 1, display: "flex", justifyContent: "center" }}>
               <button onClick={() => setMais(true)} aria-label="Nova ação" aria-expanded={mais}
                 style={{ width: 54, height: 54, borderRadius: 16, background: "#EBBE12", border: 0, color: "#000", fontSize: 34, lineHeight: 1, padding: 0, boxShadow: "0 3px 10px #0004", marginTop: -14 }}>+</button>
             </div>
           )}
-          {!rua0 && tab("/obras", "Obras", OBRAS)}
+          {interno && !rua0 && tab("/obras", "Obras", OBRAS)}
           {interno && tab("/solicitacoes", "Pedidos", PEDIDOS, cont.pedidos)}
         </div>
       </nav>

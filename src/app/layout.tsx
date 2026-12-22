@@ -5,6 +5,7 @@ import Abas from "./Abas";
 import FilaEnvio from "./FilaEnvio";
 import Rastreador from "./Rastreador";
 import PerfilTopo from "./PerfilTopo";
+import Sino from "./Sino";
 import RegistrarSW from "./RegistrarSW";
 
 export const metadata: Metadata = {
@@ -30,9 +31,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div style={{ position: "sticky", top: 0, zIndex: 15 }}>
         <header className="top"><Logo /><h1>PROPAGAR APP</h1>
-          <span title={`${VERSAO.fase}, revisão ${VERSAO.rev} de ${VERSAO.data}`} style={{ background: "#EBBE12", color: "#000", borderRadius: 999, padding: "3px 10px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
-            TESTE · rev. {VERSAO.rev} · {VERSAO.data.slice(0, 5)}
+          <span className="selo-rev" title={`${VERSAO.fase}, revisão ${VERSAO.rev} de ${VERSAO.data}`} style={{ background: "#EBBE12", color: "#000", borderRadius: 999, padding: "3px 10px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
+            <span className="so-largo">TESTE · </span>rev. {VERSAO.rev}<span className="so-largo"> · {VERSAO.data.slice(0, 5)}</span>
           </span>
+          <Sino />
           <PerfilTopo />
         </header>
         <FilaEnvio />

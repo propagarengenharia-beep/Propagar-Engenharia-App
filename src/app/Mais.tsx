@@ -16,6 +16,7 @@ const I = {
   estoque: <><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="8" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /><rect x="13" y="13" width="8" height="8" rx="1" /></>,
   assist: <><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" /></>,
   usuario: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></>,
+  orcamento: <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="M9 14h6M9 18h4" /></>,
 };
 type Acao = { href: string; rot: string; sub: string; ic: keyof typeof I; cor?: string };
 
@@ -33,6 +34,7 @@ export default function Mais({ aberto, setAberto }: { aberto: boolean; setAberto
     { href: "/feed/novo", rot: "Postar no feed", sub: "Foto e recado para a equipe", ic: "post", cor: "#EBBE12" },
   ] : [
     ...(campo ? [{ href: "/relatorio", rot: "Relatório de obra", sub: "RDO de hoje com fotos", ic: "rdo", cor: "#EBBE12" } as Acao] : []),
+    { href: "/orcamentos", rot: "Orçamentos", sub: "Cliente pediu orçamento: visita, fotos e arquivos", ic: "orcamento" },
     { href: "/assistencia", rot: "Assistência técnica", sub: "Diário pós-entrega: fotos, comentários e checklist", ic: "assist" },
     { href: "/solicitacoes/nova?tipo=material", rot: "Pedir material", sub: "Escreva ou fale a lista", ic: "material", cor: "#EBBE12" },
     { href: "/solicitacoes/nova?tipo=retirada", rot: "Retirar material", sub: "Lixo, entulho, ferramenta ou sobra", ic: "retirar" },

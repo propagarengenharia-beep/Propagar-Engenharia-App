@@ -2,11 +2,12 @@ import * as webpush from "web-push";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { VAPID_PUBLICA } from "@/lib/avisar";
 
-// Manda as notificações de um acontecimento (só no servidor). Quem recebe é decidido no banco (função push_alvos).
+// Manda as notificações de um acontecimento (só no servidor). Quem recebe é decidido no banco (função notificar).
 export async function enviarPush(sb: SupabaseClient, evento: string, ref: string): Promise<{ enviadas: number; motivo?: string }> {
+  // notificar grava o aviso na tela de notificações de cada pessoa e devolve os celulares inscritos
+  const { data: alvos, error } = await sb.rpc("notificar", { evento, ref });
   const privada = process.env.VAPID_PRIVATE_KEY;
   if (!privada || !VAPID_PUBLICA) return { enviadas: 0, motivo: "sem_chave" };
-  const { data: alvos, error } = await sb.rpc("push_alvos", { evento, ref });
   if (error || !alvos?.length) return { enviadas: 0 };
   webpush.setVapidDetails("https://propagar-engenharia-app.netlify.app", VAPID_PUBLICA, privada);
   type Alvo = { endpoint: string; p256dh: string; auth: string; titulo: string; corpo: string; url: string };
