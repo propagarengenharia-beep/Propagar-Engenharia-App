@@ -10,12 +10,16 @@ export default async function Pagina() {
   const { data: { user } } = await usuarioAtual(sb);
   const { data: eu } = await sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single();
   if (eu?.perfil !== "diretor") redirect("/");
-  const { data: lista } = await sb.from("profiles").select("id,nome,email,perfil,todas_obras,ativo,cargo,logistica").order("nome");
+  const [{ data: lista }, { data: obras }, { data: membros }] = await Promise.all([
+    sb.from("profiles").select("id,nome,email,perfil,todas_obras,ativo,cargo,logistica").order("nome"),
+    sb.from("obras").select("id,nome,status").order("numero", { ascending: false }),
+    sb.from("obra_membros").select("obra_id,user_id"),
+  ]);
   return (
     <main className="wrap">
       <Link href="/perfil" className="voltar"><span aria-hidden>‹</span> Perfil</Link>
       <h2>Usuários</h2>
-      <Usuarios lista={lista ?? []} />
+      <Usuarios lista={lista ?? []} obras={(obras ?? []).filter((o) => o.status !== "concluida")} membros={membros ?? []} />
     </main>
   );
 }
