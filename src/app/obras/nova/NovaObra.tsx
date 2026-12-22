@@ -6,12 +6,12 @@ import { ETAPAS_PADRAO } from "@/lib/modelo-obra";
 
 type Etapa = { desc: string; peso: number; ativs: string };
 
-export default function NovaObra({ proximo, engenheiros }: { proximo: number; engenheiros: string[] }) {
+export default function NovaObra({ proximo, engenheiros, orc }: { proximo: number; engenheiros: string[]; orc?: { id: string; cliente: string; endereco: string } }) {
   const sb = criarClienteNavegador();
   const router = useRouter();
   const [numero, setNumero] = useState(proximo);
-  const [cliente, setCliente] = useState("");
-  const [endereco, setEndereco] = useState("");
+  const [cliente, setCliente] = useState(orc?.cliente ?? "");
+  const [endereco, setEndereco] = useState(orc?.endereco ?? "");
   const [apto, setApto] = useState("");
   const [resp, setResp] = useState("");
   const [valor, setValor] = useState("");
@@ -54,6 +54,8 @@ export default function NovaObra({ proximo, engenheiros }: { proximo: number; en
       const v = await sb.from("valores").insert(vals);
       if (v.error) { setOcupado(false); return setErro("Erro nos valores: " + v.error.message); }
     }
+    // Orçamento fechado que virou obra: fica ligado (fotos e arquivos da visita aparecem na obra)
+    if (orc) await sb.from("orcamentos").update({ obra_id: id }).eq("id", orc.id);
     router.push(`/obras/${id}?aba=itens`);
     router.refresh();
   }

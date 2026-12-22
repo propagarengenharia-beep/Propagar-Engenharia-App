@@ -6,8 +6,8 @@ export const PERFIL_NOME: Record<Perfil, string> = {
   encarregado: "Mestre / encarregado",
   logistica: "Logística",
   motorista: "Motorista (rua)",
-  arquiteta: "Arquiteta parceira",
-  cliente: "Cliente",
+  arquiteta: "Arquiteto(a): só o feed da obra, vê pedidos",
+  cliente: "Cliente: só o feed da obra, sem pedidos",
 };
 
 // Faz a logística: perfil Logística ou alguém (ex.: engenheiro) com "também logística" ligado

@@ -20,7 +20,7 @@ export default async function Rdo({ params }: { params: Promise<{ rid: string }>
     sb.from("rdo_atividades").select("atividade_id").eq("rdo_id", rid),
     sb.from("rdo_fotos").select("id,path,legenda").eq("rdo_id", rid).order("tirada_em"),
     sb.from("profiles").select("id,nome"),
-    sb.from("rdo_notas").select("id,tipo,texto,em,user_id").eq("rdo_id", rid).order("em"),
+    sb.from("rdo_notas").select("id,tipo,texto,em,user_id,resposta_a").eq("rdo_id", rid).order("em"),
   ]);
   if (!r) notFound();
   const [{ data: o }, { data: itens }, { data: ativs }, { data: feitasTodas }, assin, { data: chk }] = await Promise.all([
@@ -37,7 +37,7 @@ export default async function Rdo({ params }: { params: Promise<{ rid: string }>
   const podeEditar = ["diretor", "engenheiro", "encarregado"].includes(perfil) && (r.status !== "aprovado" || perfil === "diretor");
   const podeAprovar = perfil === "diretor"; // só a diretoria aprova (pedido 15/12/2026)
   const interno = !!perfil && !["cliente", "arquiteta"].includes(perfil);
-  const notas: Nota[] = (notasDb ?? []).map((n) => ({ id: n.id, tipo: n.tipo, texto: n.texto, em: n.em, autor: nome(n.user_id) || "—", meu: n.user_id === user?.id }));
+  const notas: Nota[] = (notasDb ?? []).map((n) => ({ id: n.id, tipo: n.tipo, texto: n.texto, em: n.em, autor: nome(n.user_id) || "—", meu: n.user_id === user?.id, resposta_a: n.resposta_a }));
   const chkItens: ItemChk[] = (chk ?? []).map((c) => ({ id: c.id, texto: c.texto, criadoEm: c.criado_em, autor: nome(c.criado_por), meu: c.criado_por === user?.id,
     feitoEm: c.feito_em, feitoPor: nome(c.feito_por), feitoRdo: c.feito_rdo }));
   const minhas = new Set((marcadas ?? []).map((m) => m.atividade_id));

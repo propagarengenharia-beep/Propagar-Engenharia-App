@@ -15,9 +15,10 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
   const { data: o } = await sb.from("obras").select("*").eq("id", id).single();
   if (!o) notFound();
   const { data: { user } } = await usuarioAtual(sb);
-  const [{ data: eu }, { data: capa }] = await Promise.all([
+  const [{ data: eu }, { data: capa }, { data: orcs }] = await Promise.all([
     sb.from("profiles").select("perfil").eq("id", user?.id ?? "").single(),
     o.foto ? sb.storage.from("fotos").createSignedUrl(o.foto, 3600) : Promise.resolve({ data: null }),
+    sb.from("orcamentos").select("id,num").eq("obra_id", id),
   ]);
   const podeMarcar = eu?.perfil === "diretor" || eu?.perfil === "engenheiro";
   const assist = o.numero === 0; // obra 00 = Assistência técnica, sem contrato nem %
@@ -78,6 +79,7 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
         <div style={{ font: "700 36px/1 system-ui" }}>{Number(a?.pct ?? 0).toLocaleString("pt-BR")}%</div>
         <div className="bar" style={{ height: 10 }}><i style={{ width: `${a?.pct ?? 0}%` }} /></div>
       </div>}
+      {(orcs ?? []).map((x) => <Link key={x.id} href={`/orcamentos/${x.id}`} className="linha-link" style={{ marginBottom: 10 }}>📎 Orçamento nº {x.num}: fotos e arquivos da visita <b className="dir">›</b></Link>)}
       {!assist && <nav className="abas">
         <Link href={`/obras/${id}`} className={aba === "rdo" ? "on" : ""}>Relatórios diários</Link>
         <Link href={`/obras/${id}?aba=itens`} className={aba === "itens" ? "on" : ""}>Itens do contrato</Link>

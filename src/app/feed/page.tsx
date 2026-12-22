@@ -31,7 +31,7 @@ const diaKey = (iso: string) => new Date(new Date(iso).getTime() - 3 * 3600e3).t
 export default async function Feed({ searchParams }: { searchParams: Promise<{ obra?: string; antes?: string; dia?: string }> }) {
   const { obra, antes: antesQ, dia } = await searchParams;
   const sb = await criarClienteServidor();
-  // Feed é interno: cliente e arquiteta parceira não veem
+  // Arquiteto(a) e cliente também usam o feed, só da(s) obra(s) deles (regra no banco). Cliente não vê pedidos/retiradas.
   const { data: { user: quem } } = await usuarioAtual(sb);
   // "dia" pula direto para aquele dia (fim do dia em Brasília)
   const antes = dia ? new Date(new Date(dia + "T00:00:00-03:00").getTime() + 86400e3).toISOString() : antesQ || new Date(Date.now() + 60e3).toISOString();
@@ -51,10 +51,11 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   const [{ data: perf }, { data: obras }, { data: pessoas }, { data: rdos }, { data: evs }, { data: livres }] = await Promise.all([
     sb.from("profiles").select("perfil").eq("id", quem?.id ?? "").single(),
     sb.from("obras").select("id,nome,status").order("numero", { ascending: false }),
-    sb.from("profiles").select("id,nome,foto"),
+    sb.from("perfis_pub").select("id,nome,foto"),
     qr, qs, qp,
   ]);
-  if (!perf || perf.perfil === "cliente" || perf.perfil === "arquiteta") redirect("/");
+  if (!perf) redirect("/login");
+  const externo = perf.perfil === "cliente" || perf.perfil === "arquiteta";
   const diretoria = perf.perfil === "diretor"; // só a diretoria abre o relatório pelo feed
   const nomeObra = new Map((obras ?? []).map((o) => [o.id, o.nome]));
   const nomePes = new Map((pessoas ?? []).map((p) => [p.id, p.nome]));
@@ -66,8 +67,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
     rids.length ? sb.from("rdo_fotos").select("rdo_id,path,legenda,tirada_em").in("rdo_id", rids).order("tirada_em")
       : Promise.resolve({ data: [] as { rdo_id: string; path: string; legenda: string | null; tirada_em: string }[] }),
     candidatos.length ? sb.from("feed_curtidas").select("post,user_id").in("post", candidatos) : Promise.resolve({ data: [] as { post: string; user_id: string }[] }),
-    candidatos.length ? sb.from("feed_comentarios").select("id,post,texto,user_id,em").in("post", candidatos).order("em")
-      : Promise.resolve({ data: [] as { id: string; post: string; texto: string; user_id: string; em: string }[] }),
+    candidatos.length ? sb.from("feed_comentarios").select("id,post,texto,user_id,em,resposta_a").in("post", candidatos).order("em")
+      : Promise.resolve({ data: [] as { id: string; post: string; texto: string; user_id: string; em: string; resposta_a: string | null }[] }),
   ]);
 
   type SolJoin = { num: number; tipo: keyof typeof TIPO_NOME; obra_id: string; obs: string; anexos: { path: string; tipo: string }[] | null };
@@ -109,7 +110,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
     posts.push({
       chave: "e" + e.id, autorId: e.por, em: e.em, obra: s.obra_id, obraNome: nomeObra.get(s.obra_id) ?? s.obra_id, autor: nomePes.get(e.por) ?? "",
       titulo: `${TIPO_NOME[s.tipo]} nº ${s.num}: ${rotulo}`, texto: ini && s.obs ? s.obs : undefined, midias,
-      link: `/solicitacoes?d=${e.solicitacao_id}`, compacto: !midias.length && !(ini && s.obs),
+      link: externo ? undefined : `/solicitacoes?d=${e.solicitacao_id}`, compacto: !midias.length && !(ini && s.obs),
     });
   }
   for (const x of livres ?? []) {
@@ -134,15 +135,23 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
           Mostrando {obra ? <b>{nomeObra.get(obra) ?? obra}</b> : "todas as obras"}{dia ? ` até ${dia.split("-").reverse().join("/")}` : ""} <Link href="/feed" className="btn-mini" style={{ marginLeft: 6 }}>Ver tudo</Link>
         </p>
       )}
+      {externo && !obra && !dia && (obras ?? []).length > 0 && (
+        <p className="meta" style={{ margin: "0 0 10px" }}>Acompanhe aqui a evolução {(obras ?? []).length > 1 ? "das suas obras" : <>da <b>{(obras ?? [])[0].nome}</b></>}: fotos dos relatórios aprovados{perf.perfil === "arquiteta" ? ", pedidos e entregas de material" : ""}. Você pode curtir e comentar.</p>
+      )}
+      {externo && !(obras ?? []).length && <p className="card">Nenhuma obra ligada ao seu acesso ainda. Fale com a Propagar.</p>}
       {!pagina.length && <p className="meta">Nada registrado {dia || antesQ ? "até esse dia" : "ainda"}. As fotos dos RDOs aprovados, entregas e pedidos aparecem aqui.</p>}
       {pagina.map((p) => {
         return (
           <div key={p.chave}>
-            {p.compacto ? (
-              <Link href={p.link ?? "#"} className="meta linha-link" style={{ display: "block", borderLeft: "4px solid var(--acc)", marginBottom: 8, minHeight: 48 }}>
+            {p.compacto ? (p.link ? (
+              <Link href={p.link} className="meta linha-link" style={{ display: "block", borderLeft: "4px solid var(--acc)", marginBottom: 8, minHeight: 48 }}>
                 <b style={{ color: "var(--ink)" }}>{p.obraNome}</b> · {p.titulo} · {p.autor} · {quando(p.em)}
               </Link>
             ) : (
+              <div className="meta card" style={{ borderLeft: "4px solid var(--acc)", marginBottom: 8, padding: "12px 14px" }}>
+                <b style={{ color: "var(--ink)" }}>{p.obraNome}</b> · {p.titulo} · {p.autor} · {quando(p.em)}
+              </div>
+            )) : (
               <article id={"p-" + p.chave} className="card" style={{ padding: 0, overflow: "hidden", scrollMarginTop: 70 }}>
                 <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 14px" }}>
                   <Avatar nome={p.autor} url={p.autorId ? fotoDe.get(p.autorId) : undefined} />
@@ -164,7 +173,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                     curti={(curt ?? []).some((c) => c.post === p.chave && c.user_id === user?.id)}
                     quem={(curt ?? []).filter((c) => c.post === p.chave).map((c) => (nomePes.get(c.user_id) ?? "").split(" ")[0]).filter(Boolean)}
                     meuFoto={fotoDe.get(user?.id ?? "")}
-                    comentarios={(coms ?? []).filter((c) => c.post === p.chave).map((c) => ({ id: c.id, texto: c.texto, autor: (nomePes.get(c.user_id) ?? "").split(" ")[0], foto: fotoDe.get(c.user_id), meu: c.user_id === user?.id, em: c.em }))} />
+                    comentarios={(coms ?? []).filter((c) => c.post === p.chave).map((c) => ({ id: c.id, texto: c.texto, autor: (nomePes.get(c.user_id) ?? "").split(" ")[0], foto: fotoDe.get(c.user_id), meu: c.user_id === user?.id, em: c.em, resposta_a: c.resposta_a }))} />
                 </div>
               </article>
             )}
