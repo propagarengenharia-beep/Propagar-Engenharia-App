@@ -46,7 +46,7 @@ export default function LerComIA({ aoLer }: { aoLer: (r: ResultadoIA) => void })
     if (ins.error) { setEstado(""); return setErro("Erro: " + ins.error.message); }
     const { data: s } = await sb.auth.getSession();
     setEstado("lendo");
-    await fetch("/.netlify/functions/obra-ia-background", {
+    await fetch("/fundo/obra-ia", {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (s.session?.access_token ?? "") },
       body: JSON.stringify({ id: ins.data.id }),
     }).catch(() => null);
