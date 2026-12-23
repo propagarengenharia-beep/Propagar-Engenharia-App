@@ -21,7 +21,6 @@ export default function Senha() {
   }
   return (
     <form id="senha" className="card" onSubmit={salvar} style={{ scrollMarginTop: 70 }}>
-      <h3 style={{ marginTop: 0 }}>Mudar senha</h3>
       <label htmlFor="s1">Nova senha</label>
       <input id="s1" type="password" autoComplete="new-password" value={s1} onChange={(e) => setS1(e.target.value)} />
       <label htmlFor="s2">Repita a nova senha</label>
