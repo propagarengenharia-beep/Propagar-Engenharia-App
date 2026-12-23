@@ -40,6 +40,8 @@ const endCurto = (e: string) => e.replace(/,?\s*CEP\s*[\d-]+/i, "").replace(/,?\
 export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica = false }: { lista: Item[]; eu?: string; perfil: string; ver: "abertos" | "feitos"; destaque: string; logistica?: boolean }) {
   const sb = criarClienteNavegador();
   const router = useRouter();
+  // Mesma tela: só atualiza. Chamar push e refresh juntos às vezes deixa a tela parada (corrida do Next).
+  const ir = (url: string) => (url === location.pathname + location.search ? router.refresh() : router.push(url));
   const arq = useRef<HTMLInputElement>(null);
   const [vis, setVis] = useState<{ m: MidiaVis[]; k: number } | null>(null);
   // Todas as fotos do pedido (anexos + fotos das etapas) para ver em tela cheia, arrastando para o lado
@@ -64,8 +66,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
     avisar("solicitacao", id);
     if (st === "transito") iniciarRastreio({ sid: id, num: lista.find((x) => x.id === id)?.num ?? "" });
     if (fim({ status: st })) pararRastreio(id);
-    router.push(fim({ status: st }) ? `/solicitacoes?v=feitos&d=${id}` : `/solicitacoes?d=${id}`);
-    router.refresh();
+    ir(fim({ status: st }) ? `/solicitacoes?v=feitos&d=${id}` : `/solicitacoes?d=${id}`);
   }
   async function comFoto(files: FileList | null) {
     if (!files?.length || !alvo) return;
@@ -83,8 +84,7 @@ export default function Lista({ lista, eu = "", perfil, ver, destaque, logistica
     setOcupado(false);
     if (fim({ status: alvo.st })) pararRastreio(alvo.id);
     if (ficou) return setMsg("Sem sinal agora: a foto ficou guardada no celular. A etapa é registrada sozinha quando a internet voltar.");
-    router.push(fim({ status: alvo.st }) ? `/solicitacoes?v=feitos&d=${alvo.id}` : `/solicitacoes?d=${alvo.id}`);
-    router.refresh();
+    ir(fim({ status: alvo.st }) ? `/solicitacoes?v=feitos&d=${alvo.id}` : `/solicitacoes?d=${alvo.id}`);
   }
   async function urgente(s: Item, v: boolean) {
     const r = await sb.rpc("marcar_urgente", { sid: s.id, urgente: v });
