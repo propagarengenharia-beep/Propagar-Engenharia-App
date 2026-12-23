@@ -25,3 +25,6 @@ button{min-height:48px;border-radius:10px;border:1px solid var(--line);backgroun
 /* Topo no celular: logo, nome, revisão, sininho e foto cabem numa linha (rev. 61) */
 header.top>a,header.top .selo-rev{flex-shrink:0}
 @media (max-width:440px){header.top{gap:8px;padding:10px 12px}header.top h1{font-size:17px}.so-largo{display:none}}
+/* Campos de número sem as setinhas de subir/descer: digita pelo teclado numérico */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
