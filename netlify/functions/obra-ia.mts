@@ -133,3 +133,6 @@ export default async (req: Request) => {
     await falha(m);
   }
 };
+
+// Função de fundo: quem chama recebe 202 na hora e a leitura segue por até 15 min.
+export const config = { background: true, path: "/fundo/obra-ia" };
