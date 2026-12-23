@@ -17,7 +17,6 @@ export default function ExcluirRdo({ id, obraId, aprovado }: { id: string; obraI
     setIndo(false);
     if (r.error || !r.data?.length) return setErro("Não foi possível excluir" + (r.error ? ": " + r.error.message : "."));
     router.push(`/obras/${obraId}`);
-    router.refresh();
   }
 
   return (

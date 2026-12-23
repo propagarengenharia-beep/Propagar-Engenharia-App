@@ -43,7 +43,7 @@ export default function NovoPost({ obras, obraInicial }: { obras: { id: string; 
     const r = await sb.from("feed_posts").insert({ id, obra_id: obra || null, texto: texto.trim(), midias });
     setOcupado(false);
     if (r.error) return setErro("Erro: " + r.error.message);
-    router.push("/feed"); router.refresh();
+    router.push("/feed");
   }
   const botao = { flex: 1, margin: 0, textAlign: "center" as const, fontWeight: 700, cursor: "pointer", display: "flex", flexDirection: "column" as const, alignItems: "center", gap: 4, color: "#000" };
 

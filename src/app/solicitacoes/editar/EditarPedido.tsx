@@ -51,7 +51,6 @@ export default function EditarPedido({ pedido, linhasIni, obras, mats }: {
     setOcupado(false);
     if (r.error) return setErro("Não deu para salvar: " + r.error.message);
     router.push(`/solicitacoes?d=${pedido.id}`);
-    router.refresh();
   }
 
   return (

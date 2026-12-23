@@ -134,7 +134,6 @@ export default function Nova({ tipo, obras, mats, obraInicial }: { tipo: "materi
     }
     avisar("solicitacao", s.data.id);
     router.push(`/solicitacoes?d=${s.data.id}`);
-    router.refresh();
   }
 
   return (

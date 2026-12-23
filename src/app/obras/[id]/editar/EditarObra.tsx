@@ -36,7 +36,6 @@ export default function EditarObra({ obra, engenheiros }: { obra: Obra; engenhei
     setOcupado(false);
     if (r.error || !r.data?.length) return setErro("Não deu para salvar: " + (r.error?.message ?? "sem permissão"));
     router.push(`/obras/${obra.id}`);
-    router.refresh();
   }
   async function tirarFoto() {
     setOcupado(true);
@@ -44,7 +43,6 @@ export default function EditarObra({ obra, engenheiros }: { obra: Obra; engenhei
     setOcupado(false);
     if (r.error) return setErro("Erro: " + r.error.message);
     router.push(`/obras/${obra.id}`);
-    router.refresh();
   }
 
   return (

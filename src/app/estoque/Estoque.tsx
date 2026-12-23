@@ -68,17 +68,18 @@ export default function Estoque({ mats, edita }: { mats: M[]; edita: boolean }) 
             style={{ width: 84, height: 84, padding: 0, flex: "none", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
             {m.foto ? <img src={m.foto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span className="meta" style={{ fontSize: 12 }}>{edita ? "📷 tirar foto" : "sem foto"}</span>}
           </button>
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <b>{m.nome}</b>
             <div className={m.saldo <= 0 ? "ruim" : "meta"}>{m.saldo} {m.un} · {m.local || "local a definir"}</div>
             {edita && (
               <>
-                <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-                  <input aria-label="Quantidade" type="number" min={0} inputMode="decimal" value={mov[m.id] ?? ""} onChange={(e) => setMov({ ...mov, [m.id]: +e.target.value })} style={{ width: 80, minHeight: 40 }} />
-                  <button style={{ minHeight: 40 }} onClick={() => movimentar(m, "entrada")}>Entrada</button>
-                  <button style={{ minHeight: 40 }} onClick={() => movimentar(m, "saida")}>Saída</button>
+                {/* Quantidade numa linha e os dois botões embaixo, inteiros no celular (rev. 64) */}
+                <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+                  <input aria-label="Quantidade" placeholder="Quantidade" type="number" min={0} inputMode="decimal" value={mov[m.id] ?? ""} onChange={(e) => setMov({ ...mov, [m.id]: +e.target.value })} style={{ flex: "1 1 100%", minWidth: 0, minHeight: 48 }} />
+                  <button style={{ flex: 1, minWidth: 0, minHeight: 48, padding: "0 6px" }} onClick={() => movimentar(m, "entrada")}>Entrada</button>
+                  <button style={{ flex: 1, minWidth: 0, minHeight: 48, padding: "0 6px" }} onClick={() => movimentar(m, "saida")}>Saída</button>
                 </div>
-                <input aria-label="Local" defaultValue={m.local} placeholder="Local no galpão" onBlur={(e) => e.target.value !== m.local && salvar(m, { local: e.target.value })} style={{ marginTop: 6, minHeight: 40 }} />
+                <input aria-label="Local" defaultValue={m.local} placeholder="Local no galpão" onBlur={(e) => e.target.value !== m.local && salvar(m, { local: e.target.value })} style={{ marginTop: 6, minHeight: 48 }} />
               </>
             )}
           </div>
