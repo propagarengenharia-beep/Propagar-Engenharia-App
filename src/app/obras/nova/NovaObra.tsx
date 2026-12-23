@@ -10,7 +10,8 @@ type Etapa = { desc: string; peso: number; ativs: string };
 export default function NovaObra({ proximo, engenheiros, orc }: { proximo: number; engenheiros: string[]; orc?: { id: string; cliente: string; endereco: string } }) {
   const sb = criarClienteNavegador();
   const router = useRouter();
-  const [numero, setNumero] = useState(proximo);
+  const [numTxt, setNumTxt] = useState(String(proximo));
+  const numero = Number(numTxt) || 0;
   const [cliente, setCliente] = useState(orc?.cliente ?? "");
   const [endereco, setEndereco] = useState(orc?.endereco ?? "");
   const [apto, setApto] = useState("");
@@ -85,7 +86,7 @@ export default function NovaObra({ proximo, engenheiros, orc }: { proximo: numbe
       <LerComIA aoLer={usarIA} />
       <div className="card">
         <label htmlFor="n">Número da obra</label>
-        <input id="n" type="number" inputMode="numeric" value={numero} onChange={(e) => setNumero(+e.target.value)} />
+        <input id="n" type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={numTxt} onChange={(e) => setNumTxt(e.target.value.replace(/\D/g, "").slice(0, 5))} />
         <label htmlFor="c">Cliente</label>
         <input id="c" value={cliente} onChange={(e) => setCliente(e.target.value)} placeholder="Ex.: Débora e Pedro" />
         <label htmlFor="e">Endereço</label>
