@@ -44,7 +44,7 @@ export default function CabecalhoOrc({ o, equipe, diretor }: { o: O; equipe: { i
     const r = await sb.from("orcamentos").delete().eq("id", o.id);
     setOcupado(false);
     if (r.error) return setMsg("Não apagou: " + r.error.message);
-    router.push("/orcamentos"); router.refresh();
+    router.push("/orcamentos");
   }
 
   if (editar) return (

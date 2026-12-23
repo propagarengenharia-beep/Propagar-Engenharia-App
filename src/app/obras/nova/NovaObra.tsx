@@ -57,7 +57,6 @@ export default function NovaObra({ proximo, engenheiros, orc }: { proximo: numbe
     // Orçamento fechado que virou obra: fica ligado (fotos e arquivos da visita aparecem na obra)
     if (orc) await sb.from("orcamentos").update({ obra_id: id }).eq("id", orc.id);
     router.push(`/obras/${id}?aba=itens`);
-    router.refresh();
   }
 
   return (

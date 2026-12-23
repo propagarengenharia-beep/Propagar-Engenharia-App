@@ -19,9 +19,8 @@ export default function NovoOrc({ equipe }: { equipe: { id: string; nome: string
       cliente: f.cliente.trim(), telefone: f.telefone.trim(), endereco: f.endereco.trim(), descricao: f.descricao.trim(),
       visita_por: f.visita_por || null, visita_em: f.visita_em || null,
     }).select("id").single();
-    setOcupado(false);
-    if (r.error || !r.data) return setErro("Não salvou: " + (r.error?.message ?? ""));
-    router.push(`/orcamentos/${r.data.id}`); router.refresh();
+    if (r.error || !r.data) { setOcupado(false); return setErro("Não salvou: " + (r.error?.message ?? "")); } // deu certo: o botão segue travado até trocar de tela
+    router.push(`/orcamentos/${r.data.id}`);
   }
 
   return (

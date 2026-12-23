@@ -36,7 +36,7 @@ export default function Cabecalho({ a, diretor }: { a: A; diretor: boolean }) {
     const r = await sb.from("assistencias").delete().eq("id", a.id);
     setOcupado(false);
     if (r.error) return setMsg("Não apagou: " + r.error.message);
-    router.push("/assistencia"); router.refresh();
+    router.push("/assistencia");
   }
 
   if (editar) return (

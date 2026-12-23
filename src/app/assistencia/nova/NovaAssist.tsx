@@ -19,9 +19,8 @@ export default function NovaAssist() {
     if (!obra.trim()) return setErro("Digite qual é a obra.");
     setOcupado(true); setErro("");
     const r = await sb.from("assistencias").insert({ obra: obra.trim(), cliente: cliente.trim() || null, endereco: endereco.trim() || null, descricao: descricao.trim() || null }).select("id").single();
-    setOcupado(false);
-    if (r.error || !r.data) return setErro("Não salvou: " + (r.error?.message ?? ""));
-    router.push(`/assistencia/${r.data.id}`); router.refresh();
+    if (r.error || !r.data) { setOcupado(false); return setErro("Não salvou: " + (r.error?.message ?? "")); } // deu certo: o botão segue travado até trocar de tela
+    router.push(`/assistencia/${r.data.id}`);
   }
 
   return (
