@@ -1,0 +1,4 @@
+# Só a parte das funções próprias (netlify/functions). Build, publicação e plugin do Next seguem configurados no painel da Netlify.
+[functions]
+  # exceljs (leitura da planilha do orçamento na Nova obra) não pode ser empacotado em ESM; vai junto como pasta.
+  external_node_modules = ["exceljs"]

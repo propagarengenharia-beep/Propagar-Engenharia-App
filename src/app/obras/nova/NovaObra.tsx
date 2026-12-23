@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { ETAPAS_PADRAO } from "@/lib/modelo-obra";
+import LerComIA, { type ResultadoIA } from "./LerComIA";
 
 type Etapa = { desc: string; peso: number; ativs: string };
 
@@ -24,6 +25,26 @@ export default function NovaObra({ proximo, engenheiros, orc }: { proximo: numbe
   const total = Number(valor.replace(/\./g, "").replace(",", ".")) || 0;
   const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const mudaEtapa = (k: number, p: Partial<Etapa>) => setEtapas(etapas.map((e, i) => (i === k ? { ...e, ...p } : e)));
+  const [daIA, setDaIA] = useState(false);
+
+  // Resultado da IA: troca as etapas e preenche o que estiver vazio (o que já foi digitado fica)
+  function usarIA(r: ResultadoIA) {
+    const lista = (r.etapas ?? []).filter((e) => e && String(e.desc ?? "").trim());
+    if (lista.length) {
+      const soma0 = lista.reduce((s, e) => s + (Number(e.peso) || 0), 0) || 1;
+      const pesos = lista.map((e) => Math.round(((Number(e.peso) || 0) * 1000) / soma0) / 10);
+      const dif = Math.round((100 - pesos.reduce((s, x) => s + x, 0)) * 10) / 10;
+      const maior = pesos.indexOf(Math.max(...pesos));
+      if (dif && maior >= 0) pesos[maior] = Math.round((pesos[maior] + dif) * 10) / 10;
+      setEtapas(lista.map((e, i) => ({ desc: String(e.desc).trim().slice(0, 80), peso: pesos[i], ativs: (e.ativs ?? []).map((x) => String(x).trim().slice(0, 100)).filter(Boolean).join("\n") })));
+      setAberta(null);
+    }
+    if (!cliente.trim() && r.cliente) setCliente(r.cliente);
+    if (!endereco.trim() && r.endereco) setEndereco(r.endereco);
+    if (!apto.trim() && r.apto) setApto(r.apto);
+    if (!valor.trim() && r.valor_contrato) setValor(r.valor_contrato.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    setDaIA(true);
+  }
 
   async function salvar() {
     setErro("");
@@ -35,7 +56,7 @@ export default function NovaObra({ proximo, engenheiros, orc }: { proximo: numbe
     const nome = `Obra ${numero} · ${cliente.trim()}`;
     const o = await sb.from("obras").insert({
       id, numero, nome, cliente: cliente.trim(), endereco: endereco.trim(), apto: apto.trim(),
-      responsavel_nome: resp, dropbox_pasta: pasta.trim(), fonte_valores: "Cadastrada no app (pesos padrão ajustáveis)",
+      responsavel_nome: resp, dropbox_pasta: pasta.trim(), fonte_valores: daIA ? "Cadastrada no app (pesos lidos pela IA do contrato/orçamento)" : "Cadastrada no app (pesos padrão ajustáveis)",
     });
     if (o.error) { setOcupado(false); return setErro(o.error.code === "23505" ? `Já existe a obra ${numero}.` : "Erro: " + o.error.message); }
     const usadas = etapas.filter((e) => Number(e.peso) > 0);
@@ -61,6 +82,7 @@ export default function NovaObra({ proximo, engenheiros, orc }: { proximo: numbe
 
   return (
     <>
+      <LerComIA aoLer={usarIA} />
       <div className="card">
         <label htmlFor="n">Número da obra</label>
         <input id="n" type="number" inputMode="numeric" value={numero} onChange={(e) => setNumero(+e.target.value)} />
@@ -84,7 +106,7 @@ export default function NovaObra({ proximo, engenheiros, orc }: { proximo: numbe
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Etapas e atividades</h3>
         <p className="meta" style={{ marginTop: 0 }}>
-          Já vem com as etapas padrão e o peso médio dos nossos orçamentos. Ajuste o % de cada etapa (tem que somar 100%) e toque na etapa para editar as atividades, uma por linha. Peso 0 tira a etapa.
+          {daIA ? "Preenchido pela IA a partir dos arquivos. Confira os pesos e as atividades." : "Já vem com as etapas padrão e o peso médio dos nossos orçamentos."} Ajuste o % de cada etapa (tem que somar 100%) e toque na etapa para editar as atividades, uma por linha. Peso 0 tira a etapa.
         </p>
         {etapas.map((e, k) => (
           <div key={k} style={{ borderTop: "1px solid var(--line, #ddd)", padding: "8px 0" }}>
