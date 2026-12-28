@@ -29,5 +29,6 @@ export async function middleware(req: NextRequest) {
   return res;
 }
 
+// api/alexa é chamada pela Amazon, sem login: a própria rota confere a assinatura.
 // sw.js, ícones e manifesto ficam de fora: o navegador busca o service worker sem login e não aceita redirecionamento
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icons|manifest.webmanifest|sw.js|icone-|apple-touch-icon).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icons|manifest.webmanifest|sw.js|api/alexa$|icone-|apple-touch-icon).*)"] };

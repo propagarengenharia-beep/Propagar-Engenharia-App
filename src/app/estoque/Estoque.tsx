@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
-type M = { id: string; nome: string; un: string; saldo: number; local: string; foto: string };
+type M = { id: string; nome: string; un: string; saldo: number; local: string; foto: string; contado: string };
 
 async function comprimir(f: File): Promise<Blob> {
   const img = await createImageBitmap(f);
@@ -71,6 +71,7 @@ export default function Estoque({ mats, edita }: { mats: M[]; edita: boolean }) 
           <div style={{ flex: 1, minWidth: 0 }}>
             <b>{m.nome}</b>
             <div className={m.saldo <= 0 ? "ruim" : "meta"}>{m.saldo} {m.un} · {m.local || "local a definir"}</div>
+            {m.contado && <div className="meta">{m.contado}</div>}
             {edita && (
               <>
                 {/* Quantidade numa linha e os dois botões embaixo, inteiros no celular (rev. 64) */}

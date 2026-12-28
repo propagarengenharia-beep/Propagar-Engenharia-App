@@ -1,0 +1,546 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "secretária propagar",
+      "intents": [
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "ContarIntent",
+          "slots": [
+            {
+              "name": "frase",
+              "type": "AMAZON.SearchQuery",
+              "samples": [
+                "{frase}"
+              ]
+            }
+          ],
+          "samples": [
+            "contar {frase}",
+            "conta {frase}",
+            "contei {frase}",
+            "anotar {frase}",
+            "anota {frase}",
+            "gravar {frase}",
+            "tem {frase}",
+            "temos {frase}",
+            "são {frase}"
+          ]
+        },
+        {
+          "name": "ConsultarIntent",
+          "slots": [
+            {
+              "name": "frase",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "quanto tem de {frase}",
+            "quantos temos de {frase}",
+            "quanto temos de {frase}",
+            "qual o saldo de {frase}",
+            "saldo de {frase}",
+            "consultar {frase}"
+          ]
+        },
+        {
+          "name": "ItemIntent",
+          "slots": [
+            {
+              "name": "quantidade",
+              "type": "AMAZON.NUMBER"
+            },
+            {
+              "name": "unidade",
+              "type": "UNIDADE"
+            },
+            {
+              "name": "material",
+              "type": "MATERIAL"
+            }
+          ],
+          "samples": [
+            "{quantidade} {unidade} de {material}",
+            "{quantidade} {material}",
+            "{material} {quantidade} {unidade}",
+            "{material} {quantidade}",
+            "{quantidade} {unidade}",
+            "{quantidade}"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "UNIDADE",
+          "values": [
+            {
+              "name": {
+                "value": "sacos"
+              }
+            },
+            {
+              "name": {
+                "value": "saco"
+              }
+            },
+            {
+              "name": {
+                "value": "barras"
+              }
+            },
+            {
+              "name": {
+                "value": "barra"
+              }
+            },
+            {
+              "name": {
+                "value": "rolos"
+              }
+            },
+            {
+              "name": {
+                "value": "rolo"
+              }
+            },
+            {
+              "name": {
+                "value": "latas"
+              }
+            },
+            {
+              "name": {
+                "value": "lata"
+              }
+            },
+            {
+              "name": {
+                "value": "baldes"
+              }
+            },
+            {
+              "name": {
+                "value": "balde"
+              }
+            },
+            {
+              "name": {
+                "value": "caixas"
+              }
+            },
+            {
+              "name": {
+                "value": "caixa"
+              }
+            },
+            {
+              "name": {
+                "value": "peças"
+              }
+            },
+            {
+              "name": {
+                "value": "peça"
+              }
+            },
+            {
+              "name": {
+                "value": "unidades"
+              }
+            },
+            {
+              "name": {
+                "value": "unidade"
+              }
+            },
+            {
+              "name": {
+                "value": "metros"
+              }
+            },
+            {
+              "name": {
+                "value": "metro"
+              }
+            },
+            {
+              "name": {
+                "value": "metros quadrados"
+              }
+            },
+            {
+              "name": {
+                "value": "metros cúbicos"
+              }
+            },
+            {
+              "name": {
+                "value": "quilos"
+              }
+            },
+            {
+              "name": {
+                "value": "quilo"
+              }
+            },
+            {
+              "name": {
+                "value": "litros"
+              }
+            },
+            {
+              "name": {
+                "value": "litro"
+              }
+            },
+            {
+              "name": {
+                "value": "galões"
+              }
+            },
+            {
+              "name": {
+                "value": "galão"
+              }
+            },
+            {
+              "name": {
+                "value": "pacotes"
+              }
+            },
+            {
+              "name": {
+                "value": "pacote"
+              }
+            },
+            {
+              "name": {
+                "value": "folhas"
+              }
+            },
+            {
+              "name": {
+                "value": "chapas"
+              }
+            }
+          ]
+        },
+        {
+          "name": "MATERIAL",
+          "values": [
+            {
+              "name": {
+                "value": "cimento"
+              }
+            },
+            {
+              "name": {
+                "value": "areia"
+              }
+            },
+            {
+              "name": {
+                "value": "brita"
+              }
+            },
+            {
+              "name": {
+                "value": "argamassa"
+              }
+            },
+            {
+              "name": {
+                "value": "rejunte"
+              }
+            },
+            {
+              "name": {
+                "value": "gesso"
+              }
+            },
+            {
+              "name": {
+                "value": "drywall"
+              }
+            },
+            {
+              "name": {
+                "value": "tijolo"
+              }
+            },
+            {
+              "name": {
+                "value": "tijolos"
+              }
+            },
+            {
+              "name": {
+                "value": "bloco"
+              }
+            },
+            {
+              "name": {
+                "value": "blocos"
+              }
+            },
+            {
+              "name": {
+                "value": "vergalhão"
+              }
+            },
+            {
+              "name": {
+                "value": "tubo"
+              }
+            },
+            {
+              "name": {
+                "value": "cano"
+              }
+            },
+            {
+              "name": {
+                "value": "joelho"
+              }
+            },
+            {
+              "name": {
+                "value": "luva"
+              }
+            },
+            {
+              "name": {
+                "value": "registro"
+              }
+            },
+            {
+              "name": {
+                "value": "fio"
+              }
+            },
+            {
+              "name": {
+                "value": "cabo"
+              }
+            },
+            {
+              "name": {
+                "value": "eletroduto"
+              }
+            },
+            {
+              "name": {
+                "value": "disjuntor"
+              }
+            },
+            {
+              "name": {
+                "value": "tomada"
+              }
+            },
+            {
+              "name": {
+                "value": "interruptor"
+              }
+            },
+            {
+              "name": {
+                "value": "tinta"
+              }
+            },
+            {
+              "name": {
+                "value": "massa corrida"
+              }
+            },
+            {
+              "name": {
+                "value": "selador"
+              }
+            },
+            {
+              "name": {
+                "value": "lixa"
+              }
+            },
+            {
+              "name": {
+                "value": "prego"
+              }
+            },
+            {
+              "name": {
+                "value": "parafuso"
+              }
+            },
+            {
+              "name": {
+                "value": "bucha"
+              }
+            },
+            {
+              "name": {
+                "value": "porta"
+              }
+            },
+            {
+              "name": {
+                "value": "vaso sanitário"
+              }
+            },
+            {
+              "name": {
+                "value": "cuba"
+              }
+            },
+            {
+              "name": {
+                "value": "torneira"
+              }
+            },
+            {
+              "name": {
+                "value": "sifão"
+              }
+            },
+            {
+              "name": {
+                "value": "piso"
+              }
+            },
+            {
+              "name": {
+                "value": "porcelanato"
+              }
+            },
+            {
+              "name": {
+                "value": "rodapé"
+              }
+            },
+            {
+              "name": {
+                "value": "andaime"
+              }
+            },
+            {
+              "name": {
+                "value": "betoneira"
+              }
+            },
+            {
+              "name": {
+                "value": "escada"
+              }
+            },
+            {
+              "name": {
+                "value": "lona"
+              }
+            },
+            {
+              "name": {
+                "value": "manta asfáltica"
+              }
+            },
+            {
+              "name": {
+                "value": "silicone"
+              }
+            },
+            {
+              "name": {
+                "value": "espuma expansiva"
+              }
+            },
+            {
+              "name": {
+                "value": "cola"
+              }
+            },
+            {
+              "name": {
+                "value": "compensado"
+              }
+            },
+            {
+              "name": {
+                "value": "perfil"
+              }
+            },
+            {
+              "name": {
+                "value": "montante"
+              }
+            },
+            {
+              "name": {
+                "value": "guia"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "dialog": {
+      "delegationStrategy": "SKILL_RESPONSE",
+      "intents": [
+        {
+          "name": "ContarIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "frase",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "Elicit.Frase"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "prompts": [
+      {
+        "id": "Elicit.Frase",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Diga a quantidade e o material."
+          }
+        ]
+      }
+    ]
+  }
+}
