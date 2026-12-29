@@ -9,7 +9,7 @@ export default async function Inicio() {
   const sb = await criarClienteServidor();
   const uid = (await usuarioAtual(sb)).data.user?.id ?? "";
   const hoje = hojeBR();
-  // Rapidez: obras, perfil e o "Para fazer hoje" (RDO para aprovar, meus rascunhos, pedidos atrasados, obras sem RDO) numa leva só
+  // Rapidez: obras, perfil e o "Para fazer hoje" (RDO para aprovar, meus rascunhos, pedidos atrasados). A lista de obras sem RDO saiu a pedido (29/12); o card da obra mostra "último RDO há X dias" numa leva só
   const [{ data: obras }, { data: eu }, { data: rdosAb }, { data: atras }, { data: ults }] = await Promise.all([
     sb.from("obras").select("id,numero,nome,cliente,apto,endereco,responsavel_nome,contrato_assinado,status,foto")
       .eq("status", "andamento").order("numero", { ascending: false }),
@@ -18,7 +18,6 @@ export default async function Inicio() {
     sb.from("solicitacoes").select("id,num,tipo,obra_id,precisa_ate,status").not("status", "in", "(entregue,concluido)").lt("precisa_ate", hoje).order("precisa_ate"),
     sb.from("rdos").select("obra_id,data").neq("status", "rascunho").gte("data", new Date(Date.now() - 60 * 86400e3).toISOString().slice(0, 10)).order("data", { ascending: false }),
   ]);
-  const aprova = eu?.perfil === "diretor" || eu?.perfil === "engenheiro";
   const vePct = veAvanco(eu?.perfil);
   const interno = !!eu && !["cliente", "arquiteta"].includes(eu.perfil);
   const rdosAbertos = interno ? rdosAb : [], atrasados = interno ? atras : [], ultimos = interno ? ults : [];
@@ -31,9 +30,8 @@ export default async function Inicio() {
   const dias = (d?: string) => (d ? Math.round((Date.parse(hoje) - Date.parse(d)) / 86400e3) : null);
   const paraAprovar = eu?.perfil === "diretor" ? (rdosAbertos ?? []).filter((r) => r.status === "enviado") : [];
   const meusRascunhos = (rdosAbertos ?? []).filter((r) => r.status === "rascunho" && r.criado_por === uid);
-  const semRdo = aprova ? proj.map((o) => ({ o, d: dias(ultimoRdo.get(o.id)) })).filter((x) => x.d === null || x.d >= 3).sort((a, b) => (b.d ?? 999) - (a.d ?? 999)) : [];
   const dBR = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
-  const tarefas = paraAprovar.length + meusRascunhos.length + (atrasados ?? []).length + semRdo.length;
+  const tarefas = paraAprovar.length + meusRascunhos.length + (atrasados ?? []).length;
   const diretor = eu?.perfil === "diretor";
   const comFoto = (obras ?? []).filter((o) => o.foto);
   const [avancos, capas] = await Promise.all([
@@ -59,12 +57,6 @@ export default async function Inicio() {
           {(atrasados ?? []).length > 0 && <>
             <div className="meta" style={{ fontWeight: 700, marginTop: 10, color: "var(--bad)" }}>Pedidos atrasados ({(atrasados ?? []).length})</div>
             {(atrasados ?? []).map((x) => <Link key={x.id} href={`/solicitacoes?d=${x.id}`} className="linha-link"><span style={{ color: "var(--bad)" }}>●</span> {TIPO_NOME[x.tipo as keyof typeof TIPO_NOME]} nº {x.num} · {nomeObra.get(x.obra_id) ?? x.obra_id} <span className="meta">· era até {dBR(x.precisa_ate)}</span></Link>)}
-          </>}
-          {semRdo.length > 0 && <>
-            <div className="meta" style={{ fontWeight: 700, marginTop: 10 }}>Obras sem RDO há 3 dias ou mais ({semRdo.length})</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-              {semRdo.map(({ o, d }) => <Link key={o.id} href={`/obras/${o.id}`} className="btn-mini" style={{ fontSize: 14 }}>{o.nome.replace(/ · .*/, "")} · {d === null ? "sem RDO" : `${d} dias`}</Link>)}
-            </div>
           </>}
         </div>
       )}
