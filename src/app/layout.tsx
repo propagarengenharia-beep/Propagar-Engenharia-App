@@ -7,6 +7,7 @@ import Rastreador from "./Rastreador";
 import PerfilTopo from "./PerfilTopo";
 import Sino from "./Sino";
 import RegistrarSW from "./RegistrarSW";
+import Destrava from "./Destrava";
 
 export const metadata: Metadata = {
   title: "PROPAGAR APP",
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <Abas />
         <RegistrarSW />
+        <Destrava />
       </body>
     </html>
   );
