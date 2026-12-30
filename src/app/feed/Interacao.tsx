@@ -8,8 +8,8 @@ import Mic from "../solicitacoes/nova/Mic";
 type Com = { id: string; texto: string; autor: string; foto?: string; meu: boolean; em: string; resposta_a?: string | null };
 
 // Curtir e comentar um post do feed
-export default function Interacao({ post, obra, autorPost, curtidas, curti, quem, comentarios, eu, meuFoto }: {
-  post: string; obra: string; autorPost: string | null; curtidas: number; curti: boolean; quem: string[]; comentarios: Com[]; eu: string; meuFoto?: string;
+export default function Interacao({ post, obra, autorPost, curtidas, curti, quem, comentarios, eu, meuFoto, diretoria = false }: {
+  post: string; obra: string; autorPost: string | null; curtidas: number; curti: boolean; quem: string[]; comentarios: Com[]; eu: string; meuFoto?: string; diretoria?: boolean;
 }) {
   const sb = criarClienteNavegador();
   const [n, setN] = useState(curtidas);
@@ -77,7 +77,7 @@ export default function Interacao({ post, obra, autorPost, curtidas, curti, quem
           <span className="meta" style={{ fontSize: 12 }}> · {hora(c.em)}</span>
           <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
             {!c.meu && !(c.resposta_a && ids.has(c.resposta_a)) && <button type="button" onClick={() => responder(c)} className="btn-mini" style={{ minHeight: 40, fontSize: 14, padding: "0 12px" }}>↩ Responder</button>}
-            {c.meu && <button type="button" onClick={() => apagar(c)} className="btn-mini" style={{ minHeight: 40, fontSize: 14, padding: "0 12px" }}>apagar</button>}
+            {(c.meu || diretoria) && <button type="button" onClick={() => apagar(c)} className="btn-mini" style={{ minHeight: 40, fontSize: 14, padding: "0 12px" }}>apagar</button>}
           </div>
           </div>
         </div>

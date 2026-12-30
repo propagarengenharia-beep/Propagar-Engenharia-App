@@ -63,13 +63,16 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
   // 2ª leva: fotos dos relatórios + curtidas e comentários de todos os posts candidatos
   const rids = (rdos ?? []).map((r) => r.id);
   const candidatos = [...rids.map((id) => "r" + id), ...(evs ?? []).map((e) => "e" + e.id), ...(livres ?? []).map((x) => "p" + x.id)];
-  const [{ data: fotos }, { data: curt }, { data: coms }] = await Promise.all([
+  const [{ data: fotos }, { data: curt }, { data: coms }, { data: ocultos }] = await Promise.all([
     rids.length ? sb.from("rdo_fotos").select("rdo_id,path,legenda,tirada_em").in("rdo_id", rids).order("tirada_em")
       : Promise.resolve({ data: [] as { rdo_id: string; path: string; legenda: string | null; tirada_em: string }[] }),
     candidatos.length ? sb.from("feed_curtidas").select("post,user_id").in("post", candidatos) : Promise.resolve({ data: [] as { post: string; user_id: string }[] }),
     candidatos.length ? sb.from("feed_comentarios").select("id,post,texto,user_id,em,resposta_a").in("post", candidatos).order("em")
       : Promise.resolve({ data: [] as { id: string; post: string; texto: string; user_id: string; em: string; resposta_a: string | null }[] }),
+    // Publicações que a diretoria excluiu do feed (relatório e pedido continuam no app)
+    candidatos.length ? sb.from("feed_ocultos").select("post").in("post", candidatos) : Promise.resolve({ data: [] as { post: string }[] }),
   ]);
+  const oculto = new Set((ocultos ?? []).map((o) => o.post));
 
   type SolJoin = { num: number; tipo: keyof typeof TIPO_NOME; obra_id: string; obs: string; anexos: { path: string; tipo: string }[] | null };
   const solDe = (e: { solicitacoes: unknown }) => (Array.isArray(e.solicitacoes) ? e.solicitacoes[0] : e.solicitacoes) as SolJoin;
@@ -121,7 +124,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
     });
   }
   posts.sort((a, b) => (a.em < b.em ? 1 : -1));
-  const pagina = posts.slice(0, POR_PAGINA);
+  const pagina = posts.filter((p) => !oculto.has(p.chave)).slice(0, POR_PAGINA);
   const proximo = posts.length > POR_PAGINA || (livres ?? []).length === POR_PAGINA || (rdos ?? []).length === POR_PAGINA || (evs ?? []).length === POR_PAGINA * 2 ? pagina[pagina.length - 1]?.em : undefined;
   const user = quem;
   const eu = nomePes.get(user?.id ?? "") ?? "";
@@ -143,7 +146,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
       {pagina.map((p) => {
         return (
           <div key={p.chave}>
-            {p.compacto ? (p.link ? (
+            {p.compacto ? (<div style={{ display: "flex", gap: 6, alignItems: "flex-start" }}><div style={{ flex: 1, minWidth: 0 }}>{p.link ? (
               <Link href={p.link} className="meta linha-link" style={{ display: "block", borderLeft: "4px solid var(--acc)", marginBottom: 8, minHeight: 48 }}>
                 <b style={{ color: "var(--ink)" }}>{p.obraNome}</b> · {p.titulo} · {p.autor} · {quando(p.em)}
               </Link>
@@ -151,7 +154,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
               <div className="meta card" style={{ borderLeft: "4px solid var(--acc)", marginBottom: 8, padding: "12px 14px" }}>
                 <b style={{ color: "var(--ink)" }}>{p.obraNome}</b> · {p.titulo} · {p.autor} · {quando(p.em)}
               </div>
-            )) : (
+            )}</div>{diretoria && <ApagarPost chave={p.chave} livre={p.livre} />}</div>) : (
               <article id={"p-" + p.chave} className="card" style={{ padding: 0, overflow: "hidden", scrollMarginTop: 70 }}>
                 <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 14px" }}>
                   <Avatar nome={p.autor} url={p.autorId ? fotoDe.get(p.autorId) : undefined} />
@@ -159,7 +162,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                     {p.obra ? <Link href={q({ obra: p.obra })} style={{ fontWeight: 700, textDecoration: "none" }}>{p.obraNome}</Link> : <b>{p.obraNome}</b>}
                     <div className="meta">{p.autor} · {quando(p.em)}</div>
                   </div>
-                  {p.livre && (p.autorId === quem?.id || perf.perfil === "diretor") && <ApagarPost id={p.livre} />}
+                  {(diretoria || (p.livre && p.autorId === quem?.id)) && <ApagarPost chave={p.chave} livre={p.livre} />}
                   {p.selo && <span className="meta" style={{ fontSize: 12, border: "1px solid var(--line)", borderRadius: 999, padding: "2px 8px", color: p.selo === "Aprovado" ? "var(--ok)" : undefined }}>{p.selo}</span>}
                 </div>
                 {p.midias.length > 0 && <Carrossel midias={p.midias} nome={p.obraNome} />}
@@ -168,7 +171,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ o
                   {p.texto && <p style={{ margin: "4px 0 0", whiteSpace: "pre-wrap" }}>{p.texto}</p>}
                   {p.lista?.map((l, k) => <div key={k} className="meta" style={{ marginTop: 4 }}>{l}</div>)}
                   {p.link && <Link href={p.link} className="btn-caixa">Abrir</Link>}
-                  <Interacao post={p.chave} obra={p.obra} autorPost={p.autorId} eu={eu}
+                  <Interacao post={p.chave} obra={p.obra} autorPost={p.autorId} eu={eu} diretoria={diretoria}
                     curtidas={(curt ?? []).filter((c) => c.post === p.chave).length}
                     curti={(curt ?? []).some((c) => c.post === p.chave && c.user_id === user?.id)}
                     quem={(curt ?? []).filter((c) => c.post === p.chave).map((c) => (nomePes.get(c.user_id) ?? "").split(" ")[0]).filter(Boolean)}
