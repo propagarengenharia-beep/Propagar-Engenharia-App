@@ -1,0 +1,26 @@
+-- Contagem do estoque (0029). Rodar após stub + migrations, num banco vazio. Toda linha deve dizer "ok".
+grant usage on schema public, auth to authenticated, anon;
+insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000000a1','alexa@x'),('00000000-0000-0000-0000-0000000000a2','e@x'),('00000000-0000-0000-0000-0000000000a3','c@x') on conflict do nothing;
+insert into profiles(id,nome,email,perfil) values ('00000000-0000-0000-0000-0000000000a1','Alexa','alexa@x','logistica'),('00000000-0000-0000-0000-0000000000a2','Eng','e@x','engenheiro'),('00000000-0000-0000-0000-0000000000a3','Cli','c@x','cliente') on conflict (id) do update set nome = excluded.nome, perfil = excluded.perfil;
+insert into materiais(id,nome,un,saldo,local) values ('00000000-0000-0000-0000-0000000000b1','Teste cimento','saco',-3,'A1');
+create or replace function pg_temp.ve(t text, certo boolean) returns text language sql as $$ select case when certo then 'ok      ' else 'FALHOU  ' end || t $$;
+grant select on materiais, movimentos to authenticated;
+set role authenticated; set request.jwt.claim.role='authenticated'; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000a1';
+select pg_temp.ve('grava', gravar_contagem('00000000-0000-0000-0000-0000000000c1','00000000-0000-0000-0000-0000000000b1',12,-3,'alexa')='ok');
+select pg_temp.ve('repetir o mesmo id nao grava de novo', gravar_contagem('00000000-0000-0000-0000-0000000000c1','00000000-0000-0000-0000-0000000000b1',12,-3,'alexa')='ok');
+select pg_temp.ve('saldo que mudou nao grava', gravar_contagem('00000000-0000-0000-0000-0000000000c2','00000000-0000-0000-0000-0000000000b1',7,-3,'alexa')='mudou');
+select pg_temp.ve('saldo 12', (select saldo from materiais where nome='Teste cimento')=12);
+select pg_temp.ve('contar para menos vira saida', gravar_contagem('00000000-0000-0000-0000-0000000000c3','00000000-0000-0000-0000-0000000000b1',10,12)='ok');
+select pg_temp.ve('contar igual registra sem movimento', gravar_contagem('00000000-0000-0000-0000-0000000000c4','00000000-0000-0000-0000-0000000000b1',10,10)='ok');
+select pg_temp.ve('movimentos +15 e -2', (select string_agg(tipo||qtd::int||ref, ' ' order by qtd desc) from movimentos where material_id='00000000-0000-0000-0000-0000000000b1')='entrada15Contagem (Alexa) saida2Contagem');
+select pg_temp.ve('3 contagens, com quem contou', (select count(*) from contagens where por='00000000-0000-0000-0000-0000000000a1')=3);
+do $$ begin perform gravar_contagem(gen_random_uuid(),'00000000-0000-0000-0000-0000000000b1',-1,10); raise notice 'FALHOU  negativo'; exception when others then raise notice 'ok      recusa negativo'; end $$;
+do $$ begin insert into contagens(id,material_id,antes,contado) values (gen_random_uuid(),'00000000-0000-0000-0000-0000000000b1',1,1); raise notice 'FALHOU  escrita direta'; exception when others then raise notice 'ok      sem escrita direta'; end $$;
+set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000a2';
+do $$ begin perform gravar_contagem(gen_random_uuid(),'00000000-0000-0000-0000-0000000000b1',1,10); raise notice 'FALHOU  engenheiro'; exception when others then raise notice 'ok      engenheiro sem logistica nao grava'; end $$;
+set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000a3';
+select pg_temp.ve('cliente nao ve contagens', (select count(*) from contagens)=0);
+set request.jwt.claim.sub='';
+do $$ begin perform gravar_contagem(gen_random_uuid(),'00000000-0000-0000-0000-0000000000b1',1,10); raise notice 'FALHOU  sem usuario'; exception when others then raise notice 'ok      sem usuario nao grava'; end $$;
+reset role; set role anon;
+do $$ begin perform gravar_contagem(gen_random_uuid(),'00000000-0000-0000-0000-0000000000b1',1,10); raise notice 'FALHOU  anon'; exception when insufficient_privilege then raise notice 'ok      sem login nem chama'; end $$;
