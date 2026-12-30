@@ -51,7 +51,7 @@ export default async function Inicio() {
             {paraAprovar.map((r) => <Link key={r.id} href={`/rdo/${r.id}`} className="linha-link">{nomeObra.get(r.obra_id) ?? r.obra_id} · {dBR(r.data)} <b className="dir">Aprovar ›</b></Link>)}
           </>}
           {meusRascunhos.length > 0 && <>
-            <div className="meta" style={{ fontWeight: 700, marginTop: 10 }}>RDO começado e não enviado ({meusRascunhos.length})</div>
+            <div className="meta" style={{ fontWeight: 700, marginTop: 10 }}>RDO iniciado e não enviado ({meusRascunhos.length})</div>
             {meusRascunhos.map((r) => <Link key={r.id} href={`/rdo/${r.id}`} className="linha-link">{nomeObra.get(r.obra_id) ?? r.obra_id} · {dBR(r.data)} <b className="dir">Terminar ›</b></Link>)}
           </>}
           {(atrasados ?? []).length > 0 && <>
