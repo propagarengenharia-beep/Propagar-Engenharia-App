@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 // Ditado pelo microfone do celular (Web Speech API, em português).
 // Some se o navegador não tiver suporte; aí o teclado do celular continua com o microfone dele.
-type SR = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void;
+type SR = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; abort(): void;
   onresult: ((e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
   onerror: (() => void) | null; onend: (() => void) | null };
 
@@ -13,15 +13,48 @@ export default function Mic({ valor, mudar, rotulo, ao_terminar, grande, icone }
   const [ouvindo, setOuvindo] = useState(false);
   const rec = useRef<SR | null>(null);
   const ult = useRef(valor);
-  useEffect(() => { ult.current = valor; }, [valor]);
+  const silencio = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const limite = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Desliga o microfone do celular de verdade (abort solta o microfone na hora)
+  function desligar() {
+    if (silencio.current) clearTimeout(silencio.current);
+    if (limite.current) clearTimeout(limite.current);
+    silencio.current = limite.current = null;
+    const r = rec.current;
+    rec.current = null;
+    setOuvindo(false);
+    if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch { try { r.stop(); } catch {} } }
+  }
+
+  useEffect(() => {
+    // O texto foi limpo pela tela (ex.: comentário enviado): a tarefa acabou, desliga o microfone
+    if (rec.current && valor === "" && ult.current !== "") desligar();
+    ult.current = valor;
+  }, [valor]);
   useEffect(() => {
     const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
     setTem(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
+    // Saiu da tela, trocou de app ou bloqueou o celular: desliga o microfone
+    const escondeu = () => { if (document.visibilityState === "hidden") desligar(); };
+    document.addEventListener("visibilitychange", escondeu);
+    window.addEventListener("pagehide", desligar);
+    return () => {
+      document.removeEventListener("visibilitychange", escondeu);
+      window.removeEventListener("pagehide", desligar);
+      desligar();
+    };
   }, []);
   if (!tem) return null;
 
+  // Segurança: para sozinho depois de 20 s sem ouvir nada e no máximo em 5 min
+  function vigiar() {
+    if (silencio.current) clearTimeout(silencio.current);
+    silencio.current = setTimeout(() => rec.current?.stop(), 20000);
+  }
+
   function tocar() {
-    if (rec.current) { rec.current.stop(); return; }
+    if (rec.current) { const fim = ult.current; desligar(); ao_terminar?.(fim); return; }
     const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
     const C = (w.SpeechRecognition || w.webkitSpeechRecognition)!;
     const r = new C();
@@ -31,11 +64,12 @@ export default function Mic({ valor, mudar, rotulo, ao_terminar, grande, icone }
       let t = "";
       for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript + (e.results[i].isFinal ? " " : "");
       ult.current = ini + t; mudar(ult.current);
+      vigiar();
     };
     r.onerror = () => {};
-    r.onend = () => { rec.current = null; setOuvindo(false); ao_terminar?.(ult.current); };
+    r.onend = () => { const fim = ult.current; desligar(); ao_terminar?.(fim); };
     rec.current = r; setOuvindo(true);
-    try { r.start(); } catch { rec.current = null; setOuvindo(false); }
+    try { r.start(); vigiar(); limite.current = setTimeout(() => rec.current?.stop(), 5 * 60000); } catch { desligar(); }
   }
 
   const tam = grande ? 30 : 24;
