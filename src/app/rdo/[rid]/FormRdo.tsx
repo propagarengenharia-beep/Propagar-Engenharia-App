@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { rdoSt } from "@/lib/rdoStatus";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import Visualizador from "@/lib/Visualizador";
+import ProximoDiario from "./ProximoDiario";
 
 type Mao = { funcao: string; qtd: number };
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
   marcadas: string[];
   podeEditar: boolean;
   podeAprovar: boolean;
+  uid?: string;
   notas?: React.ReactNode; // seções de Ocorrências e Comentários (vêm prontas da página)
 };
 const CLIMA = ["Ensolarado", "Nublado", "Chuvoso"];
@@ -38,7 +40,7 @@ const Cam = () => (
   </svg>
 );
 
-export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, podeAprovar, notas }: Props) {
+export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, podeAprovar, notas, uid = "" }: Props) {
   const sb = criarClienteNavegador();
   const router = useRouter();
   // Se a tela abriu pelo endereço "novo-rdo", troca para o endereço do próprio RDO:
@@ -54,6 +56,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
   const [busca, setBusca] = useState("");
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [salvou, setSalvou] = useState(0); // a cada salvar/mudar status: procura o próximo diário aberto
   const edita = podeEditar && (rdo.status !== "aprovado");
 
   // Fotos guardadas no celular que ainda não subiram (sem sinal)
@@ -116,6 +119,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
     if (status === "enviado") avisar("rdo_enviado", rdo.id);
     if (status === "aprovado") avisar("rdo_aprovado", rdo.id);
     setMsg(status === "enviado" ? "Marcado como Revisar." : status === "aprovado" ? "RDO aprovado. O avanço da obra foi atualizado." : status === "rascunho" ? "Voltou para Preenchendo." : "Salvo.");
+    setSalvou((n) => n + 1);
     router.refresh();
   }
   // Bolinhas de status, como no Diário de Obra: 1º Preenchendo · 2º Revisar · 3º Aprovado (só diretoria)
@@ -128,6 +132,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
     if (r.error) return setMsg("Erro: " + r.error.message);
     if (st === "enviado") avisar("rdo_enviado", rdo.id);
     setMsg(st === "rascunho" ? "Voltou para Preenchendo." : st === "enviado" ? "Marcado como Revisar." : "Salvo.");
+    setSalvou((n) => n + 1);
     router.refresh();
   }
   // Quem pode tocar em cada bolinha
@@ -248,6 +253,7 @@ export default function FormRdo({ rdo, fotos, grupos, marcadas, podeEditar, pode
           })}
         </div>
       </div>
+      <ProximoDiario atual={rdo.id} uid={uid} diretoria={podeAprovar} vez={salvou} />
     </>
   );
 }

@@ -61,6 +61,7 @@ export default async function Rdo({ params }: { params: Promise<{ rid: string }>
         marcadas={[...minhas]}
         podeEditar={podeEditar}
         podeAprovar={podeAprovar}
+        uid={user?.id ?? ""}
         notas={interno ? <>
           <Checklist obraId={r.obra_id} rdoId={r.id} itens={chkItens} diretor={perfil === "diretor"}
             pode={["diretor", "engenheiro", "encarregado"].includes(perfil) && r.status !== "aprovado"} />
