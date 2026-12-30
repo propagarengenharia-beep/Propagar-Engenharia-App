@@ -1,4 +1,4 @@
--- PROPAGAR APP · 0028 · Contagem do estoque (falada na Alexa do galpão ou feita no app).
+-- PROPAGAR APP · 0029 · Contagem do estoque (falada na Alexa do galpão ou feita no app).
 -- NÃO aplicada ainda. O saldo passa a ser o contado, a diferença vira movimento e fica registrado quem contou.
 begin;
 create table if not exists contagens (

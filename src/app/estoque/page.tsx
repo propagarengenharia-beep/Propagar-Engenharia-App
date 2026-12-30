@@ -9,7 +9,7 @@ export default async function Pagina() {
   const { data: { user } } = await usuarioAtual(sb);
   const { data: eu } = await sb.from("profiles").select("perfil,logistica").eq("id", user?.id ?? "").single();
   const { data: mats } = await sb.from("materiais").select("id,nome,un,saldo,local,foto_path").order("nome");
-  // Última contagem de cada material (tabela da migration 0028; sem ela, a tela segue igual)
+  // Última contagem de cada material (tabela da migration 0029; sem ela, a tela segue igual)
   const { data: conts } = await sb.from("contagens").select("material_id,em,origem").order("em", { ascending: false }).limit(1000);
   const ultima = new Map<string, string>();
   for (const c of conts ?? []) if (!ultima.has(c.material_id)) ultima.set(c.material_id,

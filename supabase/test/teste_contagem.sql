@@ -1,4 +1,4 @@
--- Contagem do estoque (0028). Rodar após stub + migrations, num banco vazio. Toda linha deve dizer "ok".
+-- Contagem do estoque (0029). Rodar após stub + migrations, num banco vazio. Toda linha deve dizer "ok".
 grant usage on schema public, auth to authenticated, anon;
 insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000000a1','alexa@x'),('00000000-0000-0000-0000-0000000000a2','e@x'),('00000000-0000-0000-0000-0000000000a3','c@x') on conflict do nothing;
 insert into profiles(id,nome,email,perfil) values ('00000000-0000-0000-0000-0000000000a1','Alexa','alexa@x','logistica'),('00000000-0000-0000-0000-0000000000a2','Eng','e@x','engenheiro'),('00000000-0000-0000-0000-0000000000a3','Cli','c@x','cliente') on conflict (id) do update set nome = excluded.nome, perfil = excluded.perfil;
