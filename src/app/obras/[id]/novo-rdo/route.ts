@@ -19,7 +19,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     .insert({ obra_id: id, data: hoje, mao_de_obra: ult?.mao_de_obra ?? [], clima: { manha: "Ensolarado", tarde: "Ensolarado", praticavel: true } })
     .select("id").single();
   if (error || !data) return NextResponse.redirect(new URL(`/obras/${id}?erro=rdo`, req.url));
-  // Avisa a diretoria e os engenheiros que um relatório foi começado (sem atrasar a abertura mais que 3 s)
+  // Avisa a diretoria e os engenheiros que um relatório foi iniciado (sem atrasar a abertura mais que 3 s)
   await Promise.race([enviarPush(sb, "rdo_iniciado", data.id).catch(() => null), new Promise((r) => setTimeout(r, 3000))]);
   return NextResponse.redirect(new URL(`/rdo/${data.id}`, req.url));
 }

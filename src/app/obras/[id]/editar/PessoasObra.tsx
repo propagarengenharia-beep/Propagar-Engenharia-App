@@ -35,7 +35,7 @@ export default function PessoasObra({ obraId, pessoas, membros, responsavel }: {
   return (
     <div className="card">
       <h3 style={{ marginTop: 0 }}>Responsáveis da obra</h3>
-      <p className="meta" style={{ marginTop: 0 }}>Quem estiver marcado recebe os avisos desta obra: relatório começado, para revisar e aprovado, e o andamento dos pedidos. A diretoria recebe os relatórios de todas.</p>
+      <p className="meta" style={{ marginTop: 0 }}>Quem estiver marcado recebe os avisos desta obra: relatório iniciado, para revisar e aprovado, e o andamento dos pedidos. A diretoria recebe os relatórios de todas.</p>
       {internos.map((p) => linha(p, p.cargo || p.perfil))}
       <h3>Arquiteto(a) e cliente</h3>
       <p className="meta" style={{ marginTop: 0 }}>Marcados aqui veem só o feed desta obra, podem curtir e comentar. O cliente não vê pedidos, retiradas nem organização da obra; o arquiteto vê.</p>
