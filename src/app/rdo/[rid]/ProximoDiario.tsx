@@ -32,16 +32,11 @@ export default function ProximoDiario({ atual, uid, diretoria, vez }: { atual: s
   }, [vez, atual, uid, diretoria]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!p) return null;
+  // Tamanho normal, em caixa (pedido do usuário 30/12: "um botão que dê pra ver já tá bom")
   return (
-    <div className="card" style={{ marginTop: 10 }}>
-      <button type="button" className="acc" disabled={indo} onClick={() => { setIndo(true); router.push(`/rdo/${p.id}`); }}
-        style={{ width: "100%", minHeight: 60, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: 17 }}>
-        <span style={{ fontWeight: 700 }}>{indo ? "Abrindo…" : "Próximo diário ›"}</span>
-        <span style={{ fontSize: 14, fontWeight: 500 }}>{p.obra} · {dBR(p.data)} · {p.aprovar ? "para aprovar" : "para terminar"}</span>
-      </button>
-      <p className="meta" style={{ margin: "6px 0 0", textAlign: "center" }}>
-        {p.total === 1 ? "É o último diário aberto." : `Faltam ${p.total} diários abertos.`}
-      </p>
-    </div>
+    <button type="button" className="btn-caixa" disabled={indo} onClick={() => { setIndo(true); router.push(`/rdo/${p.id}`); }}
+      aria-label={`Próximo diário: ${p.obra}, ${dBR(p.data)}, ${p.aprovar ? "para aprovar" : "para terminar"}`} style={{ marginTop: 10, minHeight: 52 }}>
+      {indo ? "Abrindo…" : <>Próximo diário <span className="meta" style={{ fontWeight: 500 }}>· {p.obra} · {dBR(p.data)}{p.total > 1 ? ` · faltam ${p.total}` : ""}</span> ›</>}
+    </button>
   );
 }
