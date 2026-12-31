@@ -81,6 +81,7 @@ export default async function Obra({ params, searchParams }: { params: Promise<{
       </div>}
       {(orcs ?? []).map((x) => <Link key={x.id} href={`/orcamentos/${x.id}`} className="linha-link" style={{ marginBottom: 10 }}>📎 Orçamento nº {x.num}: fotos e arquivos da visita <b className="dir">›</b></Link>)}
       <Link href={`/obras/${id}/fotos`} className="linha-link" style={{ marginBottom: 10 }}>📷 Todas as fotos da obra <b className="dir">›</b></Link>
+      <Link href={`/obras/${id}/notas`} className="linha-link" style={{ marginBottom: 10, marginTop: -4 }}>📝 Ocorrências e comentários <b className="dir">›</b></Link>
       {!assist && <nav className="abas">
         <Link href={`/obras/${id}`} className={aba === "rdo" ? "on" : ""}>Relatórios diários</Link>
         <Link href={`/obras/${id}?aba=itens`} className={aba === "itens" ? "on" : ""}>Itens do contrato</Link>
